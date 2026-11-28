@@ -32,7 +32,7 @@
 
 Мы использовали утилиту dscl (Directory Service Command Line), которая управляет базой данных пользователей в macOS. Команда -create создает или изменяет атрибут записи. В нашем случае мы изменили атрибут UserShell (оболочку пользователя) на /usr/bin/false.
 
-  '''bash
+  ```bash
   nasta@MacBook-Air-Nasta redirect_test % dscl . -read /Users/user1 UserShell
 
 Чтобы убедиться, что оболочка действительно изменилась, нужно прочитать тот же атрибут UserShell из базы данных.
