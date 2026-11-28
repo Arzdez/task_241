@@ -37,4 +37,13 @@ nasta@MacBook-Air-Nasta redirect_test % sudo dscl . -create /Users/user1 UserShe
 
 Чтобы убедиться, что оболочка действительно изменилась, нужно прочитать тот же атрибут UserShell из базы данных.
 
+```bash
+nasta@MacBook-Air-Nasta redirect_test % dscl . -read /Users/user1 UserShell
+
+
+Вывод показывает, что оболочка пользователя user1 теперь равна /usr/bin/false. Это означает, что при попытке входа система запустит программу false, которая мгновенно завершит сессию. Пользователь user1 не сможет получить доступ к терминалу.
+
+```bash
+UserShell: /usr/bin/false
+
 
