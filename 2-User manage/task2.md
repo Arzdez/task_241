@@ -52,4 +52,7 @@ nasta@MacBook-Air-Nasta redirect_test % dscl . -read /Users/user1 UserShell
 UserShell: /usr/bin/false
 ```
 
-
+## 3. Какие ещё способы запретить интерактивный вход вы знаете?
+1) Использование утилиты pwpolicy (официальный способ блокировки)
+```sudo pwpolicy -u user1 -disableuser```
+Как работает: Утилита pwpolicy управляет политиками паролей. Флаг -disableuser помечает учетную запись как отключенную . В отличие от false, этот метод запрещает вход и через графический интерфейс (окно входа), и через SSH, и через su
