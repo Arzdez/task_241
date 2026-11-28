@@ -132,7 +132,8 @@ tmpfs используется внутри системы (например, д
 CIFS (SMB) поддерживается: вы можете подключить сетевую папку через Finder (Command+K) или командой mount_smbfs.
 Проверить наличие сетевых монтирований в macOS можно командой:
 ```bash
-mount | grep smbfs```
+mount | grep smbfs
+```
 
 <img width="526" height="41" alt="image" src="https://github.com/user-attachments/assets/9e144033-4087-4240-aa83-304e62380130" />
 
