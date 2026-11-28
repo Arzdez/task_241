@@ -33,17 +33,20 @@
 Мы использовали утилиту dscl (Directory Service Command Line), которая управляет базой данных пользователей в macOS. Команда -create создает или изменяет атрибут записи. В нашем случае мы изменили атрибут UserShell (оболочку пользователя) на /usr/bin/false.
 
    ```bash
-nasta@MacBook-Air-Nasta redirect_test % sudo dscl . -create /Users/user1 UserShell /usr/bin/false
+nasta@MacBook-Air-Nasta redirect_test % sudo dscl . -create /Users/user1 UserShell /usr/bin/false```
+
 
 Чтобы убедиться, что оболочка действительно изменилась, нужно прочитать тот же атрибут UserShell из базы данных.
 
+
    ```bash
-nasta@MacBook-Air-Nasta redirect_test % dscl . -read /Users/user1 UserShell
+nasta@MacBook-Air-Nasta redirect_test % dscl . -read /Users/user1 UserShell```
 
 
 Вывод показывает, что оболочка пользователя user1 теперь равна /usr/bin/false. Это означает, что при попытке входа система запустит программу false, которая мгновенно завершит сессию. Пользователь user1 не сможет получить доступ к терминалу.
 
+
    ```bash
-UserShell: /usr/bin/false
+UserShell: /usr/bin/false```
 
 
