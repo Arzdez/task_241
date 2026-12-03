@@ -420,4 +420,79 @@ sudo journalctl -u system-info.service -n 20 --no-pager
 Команда `journalctl` позволяет контролировать работу
 сервиса и диагностировать возникающие ошибки.
 
+## 10. Создание ошибки, диагностика и исправление
+
+Временно остановим таймер:
+
+```bash
+sudo systemctl stop system-info.timer
+```
+
+Откроем скрипт:
+
+```bash
+sudo nano /usr/local/bin/system_info.sh
+```
+
+Для намеренного создания ошибки добавим строки:
+
+```bash
+echo "Тестовая ошибка" >&2
+exit 1
+```
+
+Запустим сервис:
+
+```bash
+sudo systemctl start system-info.service
+```
+
+Проверим его состояние:
+
+```bash
+systemctl status system-info.service --no-pager -l
+```
+<img width="727" height="490" alt="image" src="https://github.com/user-attachments/assets/2303ff84-66c7-40de-ba03-90d3dbf1c342" />
+
+Для определения причины ошибки просмотрим журнал:
+
+```bash
+sudo journalctl -u system-info.service -n 15 --no-pager
+```
+<img width="730" height="541" alt="image" src="https://github.com/user-attachments/assets/1c1e1e7e-b4b2-4585-ac6d-f290b20bb612" />
+
+В результате получены сообщения:
+
+- `Тестовая ошибка` — сообщение об ошибке.
+- `status=1/FAILURE` — завершение с ошибкой.
+- `Failed with result 'exit-code'` — причина состояния failed.
+
+Для исправления ошибки удалим добавленные строки из скрипта.
+
+Сбросим состояние ошибки и повторно запустим сервис:
+
+```bash
+sudo systemctl reset-failed system-info.service
+sudo systemctl start system-info.service
+systemctl status system-info.service --no-pager -l
+```
+<img width="728" height="395" alt="image" src="https://github.com/user-attachments/assets/88e2ff13-fb8b-43a9-8770-e10a6cbede12" />
+
+Результат: `status=0/SUCCESS`.
+
+Восстановим работу таймера:
+
+```bash
+sudo systemctl start system-info.timer
+systemctl status system-info.timer --no-pager
+```
+<img width="732" height="234" alt="image" src="https://github.com/user-attachments/assets/74db7fbe-b585-486f-a311-d53f6b2782d9" />
+
+Таймер находится в состоянии `active (waiting)`,
+автозагрузка включена (`enabled`).
+
+Таким образом, ошибка была успешно обнаружена и исправлена.
+Работа сервиса и таймера восстановлена.
+
+
 
