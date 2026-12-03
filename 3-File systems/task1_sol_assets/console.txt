@@ -1,0 +1,83 @@
+$ findmnt -t proc\,sysfs\,tmpfs -o TARGET\,SOURCE\,FSTYPE
+TARGET                                        SOURCE FSTYPE
+/sys                                          sysfs  sysfs
+/proc                                         proc   proc
+/dev/shm                                      tmpfs  tmpfs
+/run                                          tmpfs  tmpfs
+|-/run/lock                                   tmpfs  tmpfs
+|-/run/credentials/systemd-journald.service   tmpfs  tmpfs
+|-/run/credentials/systemd-resolved.service   tmpfs  tmpfs
+|-/run/credentials/systemd-networkd.service   tmpfs  tmpfs
+`-/run/credentials/serial-getty@ttyS0.service tmpfs  tmpfs
+/tmp                                          tmpfs  tmpfs
+$ findmnt -t cifs
+$ grep -m 1 \^model\ name /proc/cpuinfo
+model name	: QEMU Virtual CPU version 2.5+
+$ grep -E \^\(MemTotal\|MemAvailable\|SwapTotal\): /proc/meminfo
+MemTotal:         925328 kB
+MemAvailable:     652896 kB
+SwapTotal:             0 kB
+$ findmnt -r -o TARGET\,SOURCE\,FSTYPE
+TARGET SOURCE FSTYPE
+/sys sysfs sysfs
+/proc proc proc
+/dev udev devtmpfs
+/dev/pts devpts devpts
+/run tmpfs tmpfs
+/ /dev/vda1 ext4
+/sys/kernel/security securityfs securityfs
+/dev/shm tmpfs tmpfs
+/sys/fs/cgroup cgroup2 cgroup2
+/sys/fs/pstore pstore pstore
+/sys/fs/bpf bpf bpf
+/proc/sys/fs/binfmt_misc systemd-1 autofs
+/dev/hugepages hugetlbfs hugetlbfs
+/run/lock tmpfs tmpfs
+/dev/mqueue mqueue mqueue
+/sys/kernel/debug debugfs debugfs
+/sys/kernel/tracing tracefs tracefs
+/tmp tmpfs tmpfs
+/run/credentials/systemd-journald.service tmpfs tmpfs
+/sys/kernel/config configfs configfs
+/sys/fs/fuse/connections fusectl fusectl
+/run/credentials/systemd-resolved.service tmpfs tmpfs
+/boot/efi /dev/vda15 vfat
+/proc/sys/fs/binfmt_misc binfmt_misc binfmt_misc
+/run/credentials/systemd-networkd.service tmpfs tmpfs
+/mnt/course-apt /dev/sr2 iso9660
+/run/credentials/serial-getty@ttyS0.service tmpfs tmpfs
+$ cat /proc/mounts
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0
+udev /dev devtmpfs rw,nosuid,relatime,size=450096k,nr_inodes=112524,mode=755,inode64 0 0
+devpts /dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=600,ptmxmode=000 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,noexec,relatime,size=92536k,mode=755,inode64 0 0
+/dev/vda1 / ext4 rw,relatime,discard,errors=remount-ro 0 0
+securityfs /sys/kernel/security securityfs rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev,inode64 0 0
+cgroup2 /sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot 0 0
+pstore /sys/fs/pstore pstore rw,nosuid,nodev,noexec,relatime 0 0
+bpf /sys/fs/bpf bpf rw,nosuid,nodev,noexec,relatime,mode=700 0 0
+systemd-1 /proc/sys/fs/binfmt_misc autofs rw,relatime,fd=41,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=2059 0 0
+hugetlbfs /dev/hugepages hugetlbfs rw,nosuid,nodev,relatime,pagesize=2M 0 0
+tmpfs /run/lock tmpfs rw,nosuid,nodev,noexec,relatime,size=5120k,inode64 0 0
+mqueue /dev/mqueue mqueue rw,nosuid,nodev,noexec,relatime 0 0
+debugfs /sys/kernel/debug debugfs rw,nosuid,nodev,noexec,relatime 0 0
+tracefs /sys/kernel/tracing tracefs rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /tmp tmpfs rw,nosuid,nodev,nr_inodes=1048576,inode64 0 0
+tmpfs /run/credentials/systemd-journald.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap 0 0
+configfs /sys/kernel/config configfs rw,nosuid,nodev,noexec,relatime 0 0
+fusectl /sys/fs/fuse/connections fusectl rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /run/credentials/systemd-resolved.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap 0 0
+/dev/vda15 /boot/efi vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
+binfmt_misc /proc/sys/fs/binfmt_misc binfmt_misc rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /run/credentials/systemd-networkd.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap 0 0
+/dev/sr2 /mnt/course-apt iso9660 ro,relatime,nojoliet,check=s,map=n,blocksize=2048,iocharset=utf8 0 0
+tmpfs /run/credentials/serial-getty@ttyS0.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap 0 0
+$ findmnt --target / -o TARGET\,SOURCE\,FSTYPE
+TARGET SOURCE    FSTYPE
+/      /dev/vda1 ext4
+$ stat -f -c %T /proc
+proc
+$ stat -f -c %T /sys
+sysfs

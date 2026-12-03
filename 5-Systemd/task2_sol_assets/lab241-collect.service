@@ -1,0 +1,8 @@
+[Unit]
+Description=Lab 241 system facts in the service user's home
+
+[Service]
+Type=oneshot
+User=lab241collector
+WorkingDirectory=/
+ExecStart=/usr/local/libexec/lab241-collect

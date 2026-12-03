@@ -1,0 +1,44 @@
+$ ls -a /
+.
+..
+bin
+boot
+dev
+etc
+home
+lib
+lib64
+lost+found
+media
+mnt
+opt
+proc
+root
+run
+sbin
+srv
+sys
+tmp
+usr
+var
+$ ls -ld /bin /sbin /usr/bin /usr/sbin /etc /var /tmp /home /root /proc /sys
+lrwxrwxrwx   1 root root     7 Nov  8 20:20 /bin -> usr/bin
+drwxr-xr-x  68 root root  4096 Dec  3 13:15 /etc
+drwxr-xr-x   3 root root  4096 Dec  3 13:15 /home
+dr-xr-xr-x 113 root root     0 Dec  3 13:14 /proc
+drwx------   3 root root  4096 Nov 30 04:57 /root
+lrwxrwxrwx   1 root root     8 Nov  8 20:20 /sbin -> usr/sbin
+dr-xr-xr-x  13 root root     0 Dec  3 13:14 /sys
+drwxrwxrwt   7 root root   140 Dec  3 13:15 /tmp
+drwxr-xr-x   2 root root 20480 Nov 30 04:58 /usr/bin
+drwxr-xr-x   2 root root 12288 Dec  3 13:15 /usr/sbin
+drwxr-xr-x  11 root root  4096 Dec  3 13:15 /var
+$ getent passwd root
+root:x:0:0:root:/root:/bin/bash
+$ readlink -f /bin /sbin
+/usr/bin
+/usr/sbin
+$ command -v ls
+/usr/bin/ls
+$ readlink -f "$(command -v ls)"
+/usr/bin/ls

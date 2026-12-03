@@ -1,0 +1,578 @@
+Этап первоначальной установки из локального APT-репозитория:
+Unpacking bind9-utils (1:9.20.30-1~deb13u1) ...
+Unpacking bind9 (1:9.20.30-1~deb13u1) ...
+Unpacking samba (2:4.22.11+dfsg-0+deb13u1) ...
+Unpacking bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+Setting up bind9-utils (1:9.20.30-1~deb13u1) ...
+Setting up bind9 (1:9.20.30-1~deb13u1) ...
+Setting up bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+Setting up samba (2:4.22.11+dfsg-0+deb13u1) ...
+
++ [[ -n '' ]]
++ apt-get install --no-download -y samba bind9 bind9-utils bind9-dnsutils python3-yaml
+Reading package lists...
+Building dependency tree...
+Reading state information...
+samba is already the newest version (2:4.22.11+dfsg-0+deb13u1).
+bind9 is already the newest version (1:9.20.30-1~deb13u1).
+bind9-utils is already the newest version (1:9.20.30-1~deb13u1).
+bind9-dnsutils is already the newest version (1:9.20.30-1~deb13u1).
+python3-yaml is already the newest version (6.0.2-1+b2).
+0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
++ for p in samba bind9 bind9-utils bind9-dnsutils python3-yaml
++ dpkg-query -W '-f=${binary:Package} ${Version}\n' samba
+samba 2:4.22.11+dfsg-0+deb13u1
++ echo 'FILES: samba'
+FILES: samba
++ dpkg-query --listfiles samba
+/.
+/etc
+/etc/apparmor.d
+/etc/apparmor.d/samba
+/etc/init.d
+/etc/init.d/nmbd
+/etc/init.d/smbd
+/etc/ufw
+/etc/ufw/applications.d
+/etc/ufw/applications.d/samba
+/usr
+/usr/bin
+/usr/bin/dumpmscat
+/usr/bin/mvxattr
+/usr/bin/oLschema2ldif
+/usr/bin/pdbedit
+/usr/bin/profiles
+/usr/bin/sharesec
+/usr/bin/smbstatus
+/usr/lib
+/usr/lib/systemd
+/usr/lib/systemd/system
+/usr/lib/systemd/system/nmbd.service
+/usr/lib/systemd/system/smbd.service
+/usr/lib/x86_64-linux-gnu
+/usr/lib/x86_64-linux-gnu/samba
+/usr/lib/x86_64-linux-gnu/samba/libHDB-SAMBA4-private-samba.so.0
+/usr/lib/x86_64-linux-gnu/samba/libdfs-server-ad-private-samba.so.0
+/usr/lib/x86_64-linux-gnu/samba/libgss-preauth-private-samba.so.0
+/usr/lib/x86_64-linux-gnu/samba/libhdb-private-samba.so.0
+/usr/lib/x86_64-linux-gnu/samba/libkdc-private-samba.so.0
+/usr/lib/x86_64-linux-gnu/samba/libmscat-private-samba.so.0
+/usr/lib/x86_64-linux-gnu/samba/service
+/usr/lib/x86_64-linux-gnu/samba/service/cldap.so
+/usr/lib/x86_64-linux-gnu/samba/service/dcerpc.so
+/usr/lib/x86_64-linux-gnu/samba/service/dns.so
+/usr/lib/x86_64-linux-gnu/samba/service/dns_update.so
+/usr/lib/x86_64-linux-gnu/samba/service/drepl.so
+/usr/lib/x86_64-linux-gnu/samba/service/kcc.so
+/usr/lib/x86_64-linux-gnu/samba/service/kdc.so
+/usr/lib/x86_64-linux-gnu/samba/service/ldap.so
+/usr/lib/x86_64-linux-gnu/samba/service/nbtd.so
+/usr/lib/x86_64-linux-gnu/samba/service/ntp_signd.so
+/usr/lib/x86_64-linux-gnu/samba/service/s3fs.so
+/usr/lib/x86_64-linux-gnu/samba/service/winbindd.so
+/usr/lib/x86_64-linux-gnu/samba/service/wrepl.so
+/usr/lib/x86_64-linux-gnu/samba/vfs
+/usr/lib/x86_64-linux-gnu/samba/vfs/acl_tdb.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/acl_xattr.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/aio_fork.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/aio_pthread.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/audit.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/btrfs.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/cap.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/catia.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/commit.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/crossrename.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/default_quota.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/dfs_samba4.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/dirsort.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/expand_msdfs.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/extd_audit.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/fake_perms.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/fileid.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/fruit.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/full_audit.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/gpfs.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/io_uring.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/linux_xfs_sgid.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/media_harmony.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/nfs4acl_xattr.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/offline.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/posix_eadb.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/preopen.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/readahead.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/readonly.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/recycle.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/shadow_copy.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/shadow_copy2.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/shell_snap.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/snapper.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/streams_depot.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/streams_xattr.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/syncops.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/time_audit.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/unityed_media.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/virusfilter.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/widelinks.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/worm.so
+/usr/lib/x86_64-linux-gnu/samba/vfs/xattr_tdb.so
+/usr/libexec
+/usr/libexec/samba
+/usr/libexec/samba/samba-bgqd
+/usr/sbin
+/usr/sbin/eventlogadm
+/usr/sbin/nmbd
+/usr/sbin/smbd
+/usr/share
+/usr/share/bug
+/usr/share/bug/samba
+/usr/share/doc
+/usr/share/doc/samba
+/usr/share/doc/samba/NEWS.Debian.gz
+/usr/share/doc/samba/README.Debian
+/usr/share/doc/samba/TODO.Debian
+/usr/share/doc/samba/changelog.Debian.gz
+/usr/share/doc/samba/copyright
+/usr/share/doc/samba/examples
+/usr/share/doc/samba/examples/LDAP
+/usr/share/doc/samba/examples/LDAP/README
+/usr/share/doc/samba/examples/LDAP/get_next_oid
+/usr/share/doc/samba/examples/LDAP/ol-schema-migrate.pl
+/usr/share/doc/samba/examples/LDAP/samba-nds.schema
+/usr/share/doc/samba/examples/LDAP/samba-schema-FDS.ldif
+/usr/share/doc/samba/examples/LDAP/samba-schema-netscapeds5.x.README
+/usr/share/doc/samba/examples/LDAP/samba-schema.IBMSecureWay
+/usr/share/doc/samba/examples/LDAP/samba.ldif
+/usr/share/doc/samba/examples/LDAP/samba.schema
+/usr/share/doc/samba/examples/LDAP/samba.schema.at.IBM-DS
+/usr/share/doc/samba/examples/LDAP/samba.schema.oc.IBM-DS
+/usr/share/doc/samba/examples/logon
+/usr/share/doc/samba/examples/logon/genlogon
+/usr/share/doc/samba/examples/logon/genlogon/genlogon.pl
+/usr/share/doc/samba/examples/logon/mklogon
+/usr/share/doc/samba/examples/logon/mklogon/mklogon.conf
+/usr/share/doc/samba/examples/logon/mklogon/mklogon.pl
+/usr/share/doc/samba/examples/logon/ntlogon
+/usr/share/doc/samba/examples/logon/ntlogon/README
+/usr/share/doc/samba/examples/logon/ntlogon/ntlogon.conf
+/usr/share/doc/samba/examples/logon/ntlogon/ntlogon.py
+/usr/share/doc/samba/examples/printing
+/usr/share/doc/samba/examples/printing/VampireDriversFunctions
+/usr/share/doc/samba/examples/printing/prtpub.c
+/usr/share/doc/samba/examples/printing/readme.prtpub
+/usr/share/doc/samba/examples/printing/smbprint.sysv
+/usr/share/lintian
+/usr/share/lintian/overrides
+/usr/share/lintian/overrides/samba
+/usr/share/man
+/usr/share/man/man1
+/usr/share/man/man1/mvxattr.1.gz
+/usr/share/man/man1/oLschema2ldif.1.gz
+/usr/share/man/man1/profiles.1.gz
+/usr/share/man/man1/sharesec.1.gz
+/usr/share/man/man1/smbstatus.1.gz
+/usr/share/man/man8
+/usr/share/man/man8/eventlogadm.8.gz
+/usr/share/man/man8/nmbd.8.gz
+/usr/share/man/man8/pdbedit.8.gz
+/usr/share/man/man8/samba-bgqd.8.gz
+/usr/share/man/man8/smbd.8.gz
+/usr/share/man/man8/vfs_acl_tdb.8.gz
+/usr/share/man/man8/vfs_acl_xattr.8.gz
+/usr/share/man/man8/vfs_aio_fork.8.gz
+/usr/share/man/man8/vfs_aio_pthread.8.gz
+/usr/share/man/man8/vfs_audit.8.gz
+/usr/share/man/man8/vfs_btrfs.8.gz
+/usr/share/man/man8/vfs_cap.8.gz
+/usr/share/man/man8/vfs_catia.8.gz
+/usr/share/man/man8/vfs_commit.8.gz
+/usr/share/man/man8/vfs_crossrename.8.gz
+/usr/share/man/man8/vfs_default_quota.8.gz
+/usr/share/man/man8/vfs_dirsort.8.gz
+/usr/share/man/man8/vfs_expand_msdfs.8.gz
+/usr/share/man/man8/vfs_extd_audit.8.gz
+/usr/share/man/man8/vfs_fake_perms.8.gz
+/usr/share/man/man8/vfs_fileid.8.gz
+/usr/share/man/man8/vfs_fruit.8.gz
+/usr/share/man/man8/vfs_full_audit.8.gz
+/usr/share/man/man8/vfs_gpfs.8.gz
+/usr/share/man/man8/vfs_io_uring.8.gz
+/usr/share/man/man8/vfs_linux_xfs_sgid.8.gz
+/usr/share/man/man8/vfs_media_harmony.8.gz
+/usr/share/man/man8/vfs_nfs4acl_xattr.8.gz
+/usr/share/man/man8/vfs_offline.8.gz
+/usr/share/man/man8/vfs_preopen.8.gz
+/usr/share/man/man8/vfs_readahead.8.gz
+/usr/share/man/man8/vfs_readonly.8.gz
+/usr/share/man/man8/vfs_recycle.8.gz
+/usr/share/man/man8/vfs_shadow_copy.8.gz
+/usr/share/man/man8/vfs_shadow_copy2.8.gz
+/usr/share/man/man8/vfs_shell_snap.8.gz
+/usr/share/man/man8/vfs_snapper.8.gz
+/usr/share/man/man8/vfs_streams_depot.8.gz
+/usr/share/man/man8/vfs_streams_xattr.8.gz
+/usr/share/man/man8/vfs_syncops.8.gz
+/usr/share/man/man8/vfs_time_audit.8.gz
+/usr/share/man/man8/vfs_unityed_media.8.gz
+/usr/share/man/man8/vfs_virusfilter.8.gz
+/usr/share/man/man8/vfs_widelinks.8.gz
+/usr/share/man/man8/vfs_worm.8.gz
+/usr/share/man/man8/vfs_xattr_tdb.8.gz
+/usr/share/samba
+/usr/share/samba/admx
+/usr/share/samba/admx/GNOME_Settings.admx
+/usr/share/samba/admx/en-US
+/usr/share/samba/admx/en-US/GNOME_Settings.adml
+/usr/share/samba/admx/en-US/samba.adml
+/usr/share/samba/admx/ru-RU
+/usr/share/samba/admx/ru-RU/GNOME_Settings.adml
+/usr/share/samba/admx/samba.admx
+/usr/share/samba/mdssvc
+/usr/share/samba/mdssvc/elasticsearch_mappings.json
+/usr/share/samba/update-apparmor-samba-profile
+/var
+/var/lib
+/var/lib/samba
+/var/lib/samba/printers
+/var/lib/samba/printers/COLOR
+/var/lib/samba/printers/IA64
+/var/lib/samba/printers/W32ALPHA
+/var/lib/samba/printers/W32MIPS
+/var/lib/samba/printers/W32PPC
+/var/lib/samba/printers/W32X86
+/var/lib/samba/printers/WIN40
+/var/lib/samba/printers/x64
+/usr/share/bug/samba/presubj
+/usr/share/bug/samba/script
++ dpkg-query -W '-f=Depends: ${Depends}\nPre-Depends: ${Pre-Depends}\n' samba
+Depends: passwd, procps, samba-common, samba-common-bin (= 2:4.22.11+dfsg-0+deb13u1), libbsd0 (>= 0.6.0), libc6 (>= 2.38), libcups2t64 (>= 1.7.0), libdbus-1-3 (>= 1.10), libgnutls30t64 (>= 3.7.0), libldap2 (>= 2.6.2), libldb2 (>= 2:2.10.0), libndr6 (>= 2:4.20.0~rc1), libpopt0 (>= 1.14), libtalloc2 (>= 2.4.0), libtasn1-6 (>= 4.14), libtdb1 (>= 1.2.7+git20101215), libtevent0t64 (>= 0.15.0), libtirpc3t64 (>= 1.0.2), liburing2 (>= 2.3), samba-libs (= 2:4.22.11+dfsg-0+deb13u1)
+Pre-Depends: init-system-helpers (>= 1.54~)
++ for p in samba bind9 bind9-utils bind9-dnsutils python3-yaml
++ dpkg-query -W '-f=${binary:Package} ${Version}\n' bind9
+bind9 1:9.20.30-1~deb13u1
++ echo 'FILES: bind9'
+FILES: bind9
++ dpkg-query --listfiles bind9
+/.
+/etc
+/etc/apparmor.d
+/etc/apparmor.d/force-complain
+/etc/apparmor.d/local
+/etc/apparmor.d/usr.sbin.named
+/etc/bind
+/etc/bind/named.conf
+/etc/bind/named.conf.local
+/etc/bind/named.conf.options
+/etc/bind/named.conf.root-hints
+/etc/default
+/etc/default/named
+/etc/init.d
+/etc/init.d/named
+/etc/insserv.conf.d
+/etc/insserv.conf.d/bind9
+/etc/network
+/etc/network/if-down.d
+/etc/network/if-down.d/bind9
+/etc/network/if-up.d
+/etc/network/if-up.d/bind9
+/etc/ppp
+/etc/ppp/ip-down.d
+/etc/ppp/ip-down.d/bind9
+/etc/ppp/ip-up.d
+/etc/ppp/ip-up.d/bind9
+/etc/ufw
+/etc/ufw/applications.d
+/etc/ufw/applications.d/bind9
+/usr
+/usr/bin
+/usr/bin/arpaname
+/usr/bin/dnssec-importkey
+/usr/bin/named-journalprint
+/usr/bin/named-nzd2nzf
+/usr/bin/named-rrchecker
+/usr/bin/nsec3hash
+/usr/lib
+/usr/lib/systemd
+/usr/lib/systemd/system
+/usr/lib/systemd/system/named-resolvconf.service
+/usr/lib/systemd/system/named.service
+/usr/lib/tmpfiles.d
+/usr/lib/tmpfiles.d/named.conf
+/usr/lib/x86_64-linux-gnu
+/usr/lib/x86_64-linux-gnu/bind
+/usr/lib/x86_64-linux-gnu/bind/filter-a.so
+/usr/lib/x86_64-linux-gnu/bind/filter-aaaa.so
+/usr/sbin
+/usr/sbin/ddns-confgen
+/usr/sbin/named
+/usr/sbin/tsig-keygen
+/usr/share
+/usr/share/doc
+/usr/share/doc/bind9
+/usr/share/doc/bind9/NEWS.Debian.gz
+/usr/share/doc/bind9/README.Debian
+/usr/share/doc/bind9/README.md.gz
+/usr/share/doc/bind9/changelog.Debian.gz
+/usr/share/doc/bind9/changelog.gz
+/usr/share/doc/bind9/copyright
+/usr/share/lintian
+/usr/share/lintian/overrides
+/usr/share/lintian/overrides/bind9
+/usr/share/man
+/usr/share/man/man1
+/usr/share/man/man1/arpaname.1.gz
+/usr/share/man/man1/dnssec-importkey.1.gz
+/usr/share/man/man1/named-journalprint.1.gz
+/usr/share/man/man1/named-nzd2nzf.1.gz
+/usr/share/man/man1/named-rrchecker.1.gz
+/usr/share/man/man1/nsec3hash.1.gz
+/usr/share/man/man5
+/usr/share/man/man5/named.conf.5.gz
+/usr/share/man/man5/rndc.conf.5.gz
+/usr/share/man/man8
+/usr/share/man/man8/ddns-confgen.8.gz
+/usr/share/man/man8/filter-a.8.gz
+/usr/share/man/man8/filter-aaaa.8.gz
+/usr/share/man/man8/named.8.gz
+/usr/share/man/man8/tsig-keygen.8.gz
+/var
+/var/cache
+/var/cache/bind
++ dpkg-query -W '-f=Depends: ${Depends}\nPre-Depends: ${Pre-Depends}\n' bind9
+Depends: adduser, bind9-libs (= 1:9.20.30-1~deb13u1), bind9-utils (= 1:9.20.30-1~deb13u1), debconf | debconf-2.0, dns-root-data, iproute2, netbase, libc6 (>= 2.38), libcap2 (>= 1:2.10), libfstrm0 (>= 0.2.0), libjemalloc2 (>= 3.5.0), libjson-c5 (>= 0.15), liblmdb0 (>= 0.9.7), libmaxminddb0 (>= 1.3.0), libnghttp2-14 (>= 1.3.0), libprotobuf-c1 (>= 1.0.0), libssl3t64 (>= 3.0.0), liburcu8t64 (>= 0.13.0), libuv1t64 (>= 1.18.0), libxml2 (>= 2.7.4), zlib1g (>= 1:1.1.4)
+Pre-Depends: init-system-helpers (>= 1.54~)
++ for p in samba bind9 bind9-utils bind9-dnsutils python3-yaml
++ dpkg-query -W '-f=${binary:Package} ${Version}\n' bind9-utils
+bind9-utils 1:9.20.30-1~deb13u1
++ echo 'FILES: bind9-utils'
+FILES: bind9-utils
++ dpkg-query --listfiles bind9-utils
+/.
+/usr
+/usr/bin
+/usr/bin/dnssec-cds
+/usr/bin/dnssec-dsfromkey
+/usr/bin/dnssec-keyfromlabel
+/usr/bin/dnssec-keygen
+/usr/bin/dnssec-ksr
+/usr/bin/dnssec-revoke
+/usr/bin/dnssec-settime
+/usr/bin/dnssec-signzone
+/usr/bin/dnssec-verify
+/usr/bin/named-checkconf
+/usr/bin/named-checkzone
+/usr/bin/named-compilezone
+/usr/sbin
+/usr/sbin/rndc
+/usr/sbin/rndc-confgen
+/usr/share
+/usr/share/doc
+/usr/share/doc/bind9-utils
+/usr/share/doc/bind9-utils/changelog.Debian.gz
+/usr/share/doc/bind9-utils/changelog.gz
+/usr/share/doc/bind9-utils/copyright
+/usr/share/man
+/usr/share/man/man1
+/usr/share/man/man1/dnssec-cds.1.gz
+/usr/share/man/man1/dnssec-dsfromkey.1.gz
+/usr/share/man/man1/dnssec-keyfromlabel.1.gz
+/usr/share/man/man1/dnssec-keygen.1.gz
+/usr/share/man/man1/dnssec-ksr.1.gz
+/usr/share/man/man1/dnssec-revoke.1.gz
+/usr/share/man/man1/dnssec-settime.1.gz
+/usr/share/man/man1/dnssec-signzone.1.gz
+/usr/share/man/man1/dnssec-verify.1.gz
+/usr/share/man/man1/named-checkconf.1.gz
+/usr/share/man/man1/named-checkzone.1.gz
+/usr/share/man/man1/named-compilezone.1.gz
+/usr/share/man/man8
+/usr/share/man/man8/rndc-confgen.8.gz
+/usr/share/man/man8/rndc.8.gz
++ dpkg-query -W '-f=Depends: ${Depends}\nPre-Depends: ${Pre-Depends}\n' bind9-utils
+Depends: bind9-libs (= 1:9.20.30-1~deb13u1), libc6 (>= 2.38), libjemalloc2 (>= 3.5.0), libssl3t64 (>= 3.0.0), liburcu8t64 (>= 0.13.0)
+Pre-Depends: 
++ for p in samba bind9 bind9-utils bind9-dnsutils python3-yaml
++ dpkg-query -W '-f=${binary:Package} ${Version}\n' bind9-dnsutils
+bind9-dnsutils 1:9.20.30-1~deb13u1
++ echo 'FILES: bind9-dnsutils'
+FILES: bind9-dnsutils
++ dpkg-query --listfiles bind9-dnsutils
+/.
+/usr
+/usr/bin
+/usr/bin/delv
+/usr/bin/dig
+/usr/bin/dnstap-read
+/usr/bin/mdig
+/usr/bin/nslookup
+/usr/bin/nsupdate
+/usr/share
+/usr/share/doc
+/usr/share/doc/bind9-dnsutils
+/usr/share/doc/bind9-dnsutils/changelog.Debian.gz
+/usr/share/doc/bind9-dnsutils/changelog.gz
+/usr/share/doc/bind9-dnsutils/copyright
+/usr/share/man
+/usr/share/man/man1
+/usr/share/man/man1/delv.1.gz
+/usr/share/man/man1/dig.1.gz
+/usr/share/man/man1/dnstap-read.1.gz
+/usr/share/man/man1/mdig.1.gz
+/usr/share/man/man1/nslookup.1.gz
+/usr/share/man/man1/nsupdate.1.gz
++ dpkg-query -W '-f=Depends: ${Depends}\nPre-Depends: ${Pre-Depends}\n' bind9-dnsutils
+Depends: bind9-host | host, bind9-libs (= 1:9.20.30-1~deb13u1), libc6 (>= 2.38), libedit2 (>= 2.11-20080614-0), libidn2-0 (>= 2.0.0), libjemalloc2 (>= 3.5.0), libkrb5-3 (>= 1.6.dfsg.2), libprotobuf-c1 (>= 1.0.0)
+Pre-Depends: 
++ for p in samba bind9 bind9-utils bind9-dnsutils python3-yaml
++ dpkg-query -W '-f=${binary:Package} ${Version}\n' python3-yaml
+python3-yaml 6.0.2-1+b2
++ echo 'FILES: python3-yaml'
+FILES: python3-yaml
++ dpkg-query --listfiles python3-yaml
+/.
+/usr
+/usr/lib
+/usr/lib/python3
+/usr/lib/python3/dist-packages
+/usr/lib/python3/dist-packages/PyYAML-6.0.2.dist-info
+/usr/lib/python3/dist-packages/PyYAML-6.0.2.dist-info/INSTALLER
+/usr/lib/python3/dist-packages/PyYAML-6.0.2.dist-info/METADATA
+/usr/lib/python3/dist-packages/PyYAML-6.0.2.dist-info/WHEEL
+/usr/lib/python3/dist-packages/PyYAML-6.0.2.dist-info/top_level.txt
+/usr/lib/python3/dist-packages/_yaml
+/usr/lib/python3/dist-packages/_yaml/__init__.py
+/usr/lib/python3/dist-packages/yaml
+/usr/lib/python3/dist-packages/yaml/__init__.py
+/usr/lib/python3/dist-packages/yaml/_yaml.cpython-313-x86_64-linux-gnu.so
+/usr/lib/python3/dist-packages/yaml/composer.py
+/usr/lib/python3/dist-packages/yaml/constructor.py
+/usr/lib/python3/dist-packages/yaml/cyaml.py
+/usr/lib/python3/dist-packages/yaml/dumper.py
+/usr/lib/python3/dist-packages/yaml/emitter.py
+/usr/lib/python3/dist-packages/yaml/error.py
+/usr/lib/python3/dist-packages/yaml/events.py
+/usr/lib/python3/dist-packages/yaml/loader.py
+/usr/lib/python3/dist-packages/yaml/nodes.py
+/usr/lib/python3/dist-packages/yaml/parser.py
+/usr/lib/python3/dist-packages/yaml/reader.py
+/usr/lib/python3/dist-packages/yaml/representer.py
+/usr/lib/python3/dist-packages/yaml/resolver.py
+/usr/lib/python3/dist-packages/yaml/scanner.py
+/usr/lib/python3/dist-packages/yaml/serializer.py
+/usr/lib/python3/dist-packages/yaml/tokens.py
+/usr/share
+/usr/share/doc
+/usr/share/doc/python3-yaml
+/usr/share/doc/python3-yaml/README.md
+/usr/share/doc/python3-yaml/changelog.Debian.amd64.gz
+/usr/share/doc/python3-yaml/changelog.Debian.gz
+/usr/share/doc/python3-yaml/changelog.gz
+/usr/share/doc/python3-yaml/copyright
+/usr/share/doc/python3-yaml/examples
+/usr/share/doc/python3-yaml/examples/pygments-lexer
+/usr/share/doc/python3-yaml/examples/pygments-lexer/example.yaml
+/usr/share/doc/python3-yaml/examples/pygments-lexer/yaml.py
+/usr/share/doc/python3-yaml/examples/yaml-highlight
+/usr/share/doc/python3-yaml/examples/yaml-highlight/yaml_hl.cfg
+/usr/share/doc/python3-yaml/examples/yaml-highlight/yaml_hl.py
++ dpkg-query -W '-f=Depends: ${Depends}\nPre-Depends: ${Pre-Depends}\n' python3-yaml
+Depends: python3 (<< 3.14), python3 (>= 3.13~), python3:any, libc6 (>= 2.14), libyaml-0-2
+Pre-Depends: 
++ python3 -c 'import yaml; print("PyYAML:", yaml.__version__); print(yaml.safe_load("ready: true"))'
+PyYAML: 6.0.2
+{'ready': True}
++ for unit in smbd.service named.service
++ systemctl stop smbd.service
++ systemctl disable smbd.service
+Synchronizing state of smbd.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install disable smbd
+Removed '/etc/systemd/system/smb.service'.
+Removed '/etc/systemd/system/multi-user.target.wants/smbd.service'.
++ systemctl is-active smbd.service
+inactive
++ :
++ systemctl is-enabled smbd.service
+disabled
++ :
++ systemctl enable --now smbd.service
+Synchronizing state of smbd.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable smbd
+Created symlink '/etc/systemd/system/smb.service' -> '/usr/lib/systemd/system/smbd.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/smbd.service' -> '/usr/lib/systemd/system/smbd.service'.
++ systemctl is-active smbd.service
+active
++ systemctl is-enabled smbd.service
+enabled
++ for unit in smbd.service named.service
++ systemctl stop named.service
++ systemctl disable named.service
+Synchronizing state of named.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install disable named
+Removed '/etc/systemd/system/bind9.service'.
+Removed '/etc/systemd/system/multi-user.target.wants/named.service'.
++ systemctl is-active named.service
+inactive
++ :
++ systemctl is-enabled named.service
+disabled
++ :
++ systemctl enable --now named.service
+Synchronizing state of named.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable named
+Created symlink '/etc/systemd/system/bind9.service' -> '/usr/lib/systemd/system/named.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/named.service' -> '/usr/lib/systemd/system/named.service'.
++ systemctl is-active named.service
+active
++ systemctl is-enabled named.service
+enabled
++ grep -nE '^\[(global|homes|printers)|workgroup|server role' /etc/samba/smb.conf
+24:[global]
+28:# Change this to the workgroup/NT-domain name your Samba server will part of
+29:   workgroup = WORKGROUP
+75:   server role = standalone server
+102:# The following settings only takes effect if 'server role = classic
+103:# primary domain controller', 'server role = classic backup domain controller'
+169:[homes]
+213:[printers]
++ sed -n 1,55p /etc/bind/named.conf.options
+options {
+	directory "/var/cache/bind";
+};
++ systemctl status smbd.service --no-pager
+* smbd.service - Samba SMB Daemon
+     Loaded: loaded (/usr/lib/systemd/system/smbd.service; enabled; preset: enabled)
+     Active: active (running) since Thu 2026-12-03 13:16:40 UTC; 24s ago
+ Invocation: bb416b529e9040768425683f29128bdd
+       Docs: man:smbd(8)
+             man:samba(7)
+             man:smb.conf(5)
+   Main PID: 1793 (smbd)
+     Status: "smbd: ready to serve connections..."
+      Tasks: 3 (limit: 1054)
+     Memory: 7.7M (peak: 8M)
+        CPU: 2.208s
+     CGroup: /system.slice/smbd.service
+             |-1793 /usr/sbin/smbd --foreground --no-process-group
+             |-1797 "smbd: notifyd" .
+             `-1798 "smbd: cleanupd "
+
+Dec 03 13:16:37 lab-system systemd[1]: Starting smbd.service - Samba SMB Daemon...
+Dec 03 13:16:40 lab-system systemd[1]: Started smbd.service - Samba SMB Daemon.
++ journalctl -b -u smbd.service -n 10 --no-pager
+Dec 03 13:15:53 lab-system systemd[1]: Starting smbd.service - Samba SMB Daemon...
+Dec 03 13:15:54 lab-system update-apparmor-samba-profile[1487]: grep: /etc/apparmor.d/samba/smbd-shares: No such file or directory
+Dec 03 13:15:54 lab-system update-apparmor-samba-profile[1490]: diff: /etc/apparmor.d/samba/smbd-shares: No such file or directory
+Dec 03 13:15:56 lab-system systemd[1]: Started smbd.service - Samba SMB Daemon.
+Dec 03 13:16:16 lab-system systemd[1]: Stopping smbd.service - Samba SMB Daemon...
+Dec 03 13:16:16 lab-system systemd[1]: smbd.service: Deactivated successfully.
+Dec 03 13:16:16 lab-system systemd[1]: Stopped smbd.service - Samba SMB Daemon.
+Dec 03 13:16:16 lab-system systemd[1]: smbd.service: Consumed 2.686s CPU time, 11.3M memory peak.
+Dec 03 13:16:37 lab-system systemd[1]: Starting smbd.service - Samba SMB Daemon...
+Dec 03 13:16:40 lab-system systemd[1]: Started smbd.service - Samba SMB Daemon.
+++ systemctl show smbd.service -p MainPID --value
++ pid=1793
++ [[ 1793 =~ ^[1-9][0-9]*$ ]]
++ ps -p 1793 -o user=,group=,pid=,args=
+root     root        1793 /usr/sbin/smbd --foreground --no-process-group
++ printf '\nLAB PASS: packages\n'
+
+LAB PASS: packages

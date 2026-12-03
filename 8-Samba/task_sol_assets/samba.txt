@@ -1,0 +1,119 @@
++ dpkg-query -W samba smbclient 
+samba	2:4.22.11+dfsg-0+deb13u1
+smbclient	2:4.22.11+dfsg-0+deb13u1
++ groupadd lab8write 
++ groupadd teachers 
++ groupadd students 
++ useradd -M -s /usr/sbin/nologin -G lab8write\,teachers labteacher 
++ useradd -M -s /usr/sbin/nologin -G students labstudent 
++ useradd -M -s /usr/sbin/nologin laboutsider 
+Added user labteacher.
++ id labteacher 
+uid=1001(labteacher) gid=1004(labteacher) groups=1004(labteacher),1001(lab8write),1002(teachers)
+Added user labstudent.
++ id labstudent 
+uid=1002(labstudent) gid=1005(labstudent) groups=1005(labstudent),1003(students)
+Added user laboutsider.
++ id laboutsider 
+uid=1003(laboutsider) gid=1006(laboutsider) groups=1006(laboutsider)
+
+=== Configuration check before service start ===
++ testparm -s /etc/samba/lab8-smb.conf 
+Load smb config files from /etc/samba/lab8-smb.conf
+Loaded services file OK.
+Weak crypto is allowed by GnuTLS (e.g. NTLM as a compatibility fallback)
+
+Server role: ROLE_STANDALONE
+
+# Global parameters
+[global]
+	bind interfaces only = Yes
+	cache directory = /run/lab8-samba
+	interfaces = 127.0.0.1/8
+	lock directory = /run/lab8-samba
+	log file = /run/lab8-samba/smbd.log
+	map to guest = Bad User
+	pid directory = /run/lab8-samba
+	private dir = /run/lab8-samba/private
+	server min protocol = SMB2
+	server role = standalone server
+	state directory = /run/lab8-samba
+	idmap config * : backend = tdb
+
+
+[public]
+	guest ok = Yes
+	path = /srv/lab8-samba/public
+
+
+[private]
+	path = /srv/lab8-samba/private
+	read only = No
+	valid users = labteacher
+
+
+[group]
+	path = /srv/lab8-samba/group
+	read only = No
+	valid users = @lab8write
+
+
+[school]
+	path = /srv/lab8-samba/school
+	valid users = @teachers @students
+	write list = @teachers
+
+=== Public: anonymous read; write denied ===
++ smbclient //127.0.0.1/public -N -U LAB8-GUEST -c ls 
+  .                                   D        0  Thu Dec  3 13:21:06 2026
+  ..                                  D        0  Thu Dec  3 13:21:06 2026
+  notice.txt                          N       16  Thu Dec  3 13:21:06 2026
+
+		7017040 blocks of size 1024. 5986696 blocks available
++ smbclient //127.0.0.1/public -N -U LAB8-GUEST -c put\ /run/lab8-samba/auth/payload.txt\ accidental.txt 
+NT_STATUS_ACCESS_DENIED opening remote file \accidental.txt
+
+=== Private and write-group ===
++ smbclient //127.0.0.1/private -A /run/lab8-samba/auth/labteacher -c put\ /run/lab8-samba/auth/payload.txt\ private.txt\;\ ls 
+putting file /run/lab8-samba/auth/payload.txt as \private.txt (0.8 kb/s) (average 0.8 kb/s)
+  .                                   D        0  Thu Dec  3 13:21:11 2026
+  ..                                  D        0  Thu Dec  3 13:21:11 2026
+  private.txt                         A       24  Thu Dec  3 13:21:11 2026
+
+		7017040 blocks of size 1024. 5986692 blocks available
++ smbclient //127.0.0.1/group -A /run/lab8-samba/auth/labteacher -c put\ /run/lab8-samba/auth/payload.txt\ group.txt\;\ ls 
+putting file /run/lab8-samba/auth/payload.txt as \group.txt (1.5 kb/s) (average 1.5 kb/s)
+  .                                   D        0  Thu Dec  3 13:21:11 2026
+  ..                                  D        0  Thu Dec  3 13:21:11 2026
+  group.txt                           A       24  Thu Dec  3 13:21:11 2026
+
+		7017040 blocks of size 1024. 5986688 blocks available
+
+=== Three identities on [school] ===
++ smbclient //127.0.0.1/school -A /run/lab8-samba/auth/labteacher -c put\ /run/lab8-samba/auth/payload.txt\ teacher.txt\;\ ls 
+putting file /run/lab8-samba/auth/payload.txt as \teacher.txt (1.4 kb/s) (average 1.4 kb/s)
+  .                                   D        0  Thu Dec  3 13:21:12 2026
+  ..                                  D        0  Thu Dec  3 13:21:12 2026
+  teacher.txt                         A       24  Thu Dec  3 13:21:12 2026
+  notice.txt                          N       17  Thu Dec  3 13:21:06 2026
+
+		7017040 blocks of size 1024. 5986680 blocks available
++ smbclient //127.0.0.1/school -A /run/lab8-samba/auth/labstudent -c ls 
+  .                                   D        0  Thu Dec  3 13:21:12 2026
+  ..                                  D        0  Thu Dec  3 13:21:12 2026
+  teacher.txt                         A       24  Thu Dec  3 13:21:12 2026
+  notice.txt                          N       17  Thu Dec  3 13:21:06 2026
+
+		7017040 blocks of size 1024. 5986680 blocks available
++ smbclient //127.0.0.1/school -A /run/lab8-samba/auth/labstudent -c put\ /run/lab8-samba/auth/payload.txt\ forbidden.txt 
+NT_STATUS_ACCESS_DENIED opening remote file \forbidden.txt
++ smbclient //127.0.0.1/school -A /run/lab8-samba/auth/laboutsider -c ls 
+tree connect failed: NT_STATUS_ACCESS_DENIED
+
+=== Bound TCP/UDP sockets ===
+Netid State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess                                   
+tcp   LISTEN 0      50          127.0.0.1:445       0.0.0.0:*    users:(("smbd",pid=1639,fd=28))          
+tcp   LISTEN 0      50          127.0.0.1:139       0.0.0.0:*    users:(("smbd",pid=1639,fd=29))          
+PASS: Samba policy and files verified
+
+LAB_SCREEN_SAMBA_ROLES_READY

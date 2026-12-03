@@ -1,0 +1,81 @@
++ command -v sshd
++ ssh-keygen -A
++ systemctl start ssh.service
++ systemctl is-active ssh.service
+active
++ journalctl -u ssh.service -n 12 --no-pager
+Dec 03 13:14:39 lab-system systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
+Dec 03 13:14:41 lab-system sshd[666]: Server listening on 0.0.0.0 port 22.
+Dec 03 13:14:41 lab-system sshd[666]: Server listening on :: port 22.
+Dec 03 13:14:41 lab-system systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+Dec 03 13:14:42 lab-system sshd[666]: Received signal 15; terminating.
+Dec 03 13:14:42 lab-system systemd[1]: Stopping ssh.service - OpenBSD Secure Shell server...
+Dec 03 13:14:42 lab-system systemd[1]: ssh.service: Deactivated successfully.
+Dec 03 13:14:42 lab-system systemd[1]: Stopped ssh.service - OpenBSD Secure Shell server.
+Dec 03 13:14:42 lab-system systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
+Dec 03 13:14:42 lab-system sshd[695]: Server listening on 0.0.0.0 port 22.
+Dec 03 13:14:42 lab-system sshd[695]: Server listening on :: port 22.
+Dec 03 13:14:42 lab-system systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
++ journalctl -b -u ssh.service -n 12 --no-pager
+Dec 03 13:14:39 lab-system systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
+Dec 03 13:14:41 lab-system sshd[666]: Server listening on 0.0.0.0 port 22.
+Dec 03 13:14:41 lab-system sshd[666]: Server listening on :: port 22.
+Dec 03 13:14:41 lab-system systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+Dec 03 13:14:42 lab-system sshd[666]: Received signal 15; terminating.
+Dec 03 13:14:42 lab-system systemd[1]: Stopping ssh.service - OpenBSD Secure Shell server...
+Dec 03 13:14:42 lab-system systemd[1]: ssh.service: Deactivated successfully.
+Dec 03 13:14:42 lab-system systemd[1]: Stopped ssh.service - OpenBSD Secure Shell server.
+Dec 03 13:14:42 lab-system systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
+Dec 03 13:14:42 lab-system sshd[695]: Server listening on 0.0.0.0 port 22.
+Dec 03 13:14:42 lab-system sshd[695]: Server listening on :: port 22.
+Dec 03 13:14:42 lab-system systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
++ useradd --create-home --shell /bin/bash lab241journal
++ set +x
+++ getent passwd lab241journal
+++ cut -d: -f6
++ home=/home/lab241journal
+++ mktemp -d /run/lab241-journal.XXXXXX
++ client=/run/lab241-journal.I4oHRj
++ trap 'rm -r -- "$client"' EXIT
++ ssh-keygen -q -t ed25519 -N '' -f /run/lab241-journal.I4oHRj/id_ed25519
++ install -d -m 700 -o lab241journal -g lab241journal /home/lab241journal/.ssh
++ install -m 600 -o lab241journal -g lab241journal /run/lab241-journal.I4oHRj/id_ed25519.pub /home/lab241journal/.ssh/authorized_keys
++ a=2482
++ timeout 7 journalctl -n 0 -f --no-pager
++ timeout 7 journalctl -n 0 -f -u ssh.service --no-pager
++ b=2483
++ sleep 1
++ logger -t lab241-journal -p user.warning 'Controlled warning for the systemd journal lab'
++ ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/run/lab241-journal.I4oHRj/known_hosts -i /run/lab241-journal.I4oHRj/id_ed25519 lab241journal@127.0.0.1 'id -un'
+Warning: Permanently added '127.0.0.1' (ED25519) to the list of known hosts.
+
+lab241journal
++ wait 2482
++ [[ 124 == 124 ]]
++ wait 2483
++ [[ 124 == 124 ]]
++ grep -F 'Controlled warning' /run/lab241-journal.I4oHRj/follow-all
+Dec 03 13:17:58 lab-system cloud-init[511]: + logger -t lab241-journal -p user.warning 'Controlled warning for the systemd journal lab'
+Dec 03 13:17:58 lab-system lab241-journal[2487]: Controlled warning for the systemd journal lab
++ grep -F 'Accepted publickey for lab241journal from 127.0.0.1' /run/lab241-journal.I4oHRj/follow-ssh
+Dec 03 13:17:59 lab-system sshd-session[2489]: Accepted publickey for lab241journal from 127.0.0.1 port 45034 ssh2: ED25519 SHA256:S9nc1n13w5QHLmTIa4y0e+fHJbtop7aQlMThhHFwDJo
++ journalctl -b -u ssh.service --no-pager
++ grep -F 'Accepted publickey for lab241journal from 127.0.0.1'
+Dec 03 13:17:59 lab-system sshd-session[2489]: Accepted publickey for lab241journal from 127.0.0.1 port 45034 ssh2: ED25519 SHA256:S9nc1n13w5QHLmTIa4y0e+fHJbtop7aQlMThhHFwDJo
++ journalctl -b -p warning -t lab241-journal --no-pager
+Dec 03 13:17:58 lab-system lab241-journal[2487]: Controlled warning for the systemd journal lab
++ journalctl -b -p warning -n 8 --no-pager
+Dec 03 13:17:31 lab-system (sd-exec-[2220]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 03 13:17:38 lab-system systemd-ssh-generator[2286]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 03 13:17:38 lab-system (sd-exec-[2275]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 03 13:17:46 lab-system systemd-ssh-generator[2392]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 03 13:17:46 lab-system (sd-exec-[2381]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 03 13:17:48 lab-system systemd[1]: lab241-collect.service: Failed with result 'exit-code'.
+Dec 03 13:17:48 lab-system systemd[1]: Failed to start lab241-collect.service - Lab 241 system facts in the service user's home.
+Dec 03 13:17:58 lab-system lab241-journal[2487]: Controlled warning for the systemd journal lab
++ ls -ld /run/log/journal /var/log/journal
+drwxr-sr-x+ 2 root systemd-journal   40 Dec  3 13:13 /run/log/journal
+drwxr-sr-x+ 3 root systemd-journal 4096 Dec  3 13:13 /var/log/journal
++ userdel -r lab241journal
+userdel: user lab241journal is currently used by process 2495
++ rm -r -- /run/lab241-journal.I4oHRj

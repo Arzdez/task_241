@@ -1,0 +1,301 @@
+wipefs: invalid offset argument: 'TYPE': Invalid argument
+wipefs: invalid offset argument: 'TYPE': Invalid argument
+# lsblk -o PATH\,SIZE\,TYPE\,SERIAL\,FSTYPE
+PATH        SIZE TYPE SERIAL     FSTYPE
+/dev/sr0    368K rom  QM00001    iso9660
+/dev/sr1    370K rom  QM00002    iso9660
+/dev/sr2   81.3M rom  QM00003    iso9660
+/dev/vda      7G disk            
+/dev/vda1   6.9G part            ext4
+/dev/vda14    3M part            
+/dev/vda15  124M part            vfat
+/dev/vdb    224M disk LAB-FSTAB  
+/dev/vdb1   222M part            ext4
+/dev/vdc    224M disk LAB-RAID-A 
+/dev/vdd    224M disk LAB-RAID-B 
+# mkdir /mnt/lab3-raid
+# modprobe raid0
+# modprobe raid1
+# mdadm --create /dev/md0 --run --level=0 --raid-devices=2 /dev/vdc /dev/vdd
+mdadm: Defaulting to version 1.2 metadata
+mdadm: array /dev/md0 started.
+# mdadm --detail /dev/md0
+/dev/md0:
+           Version : 1.2
+     Creation Time : Thu Dec  3 13:17:25 2026
+        Raid Level : raid0
+        Array Size : 454656 (444.00 MiB 465.57 MB)
+      Raid Devices : 2
+     Total Devices : 2
+       Persistence : Superblock is persistent
+
+       Update Time : Thu Dec  3 13:17:25 2026
+             State : clean 
+    Active Devices : 2
+   Working Devices : 2
+    Failed Devices : 0
+     Spare Devices : 0
+
+            Layout : original
+        Chunk Size : 512K
+
+Consistency Policy : none
+
+              Name : lab-storage:0  (local to host lab-storage)
+              UUID : 3736d3af:760bb580:8eb0bbe9:185049cc
+            Events : 0
+
+    Number   Major   Minor   RaidDevice State
+       0     254       32        0      active sync   /dev/vdc
+       1     254       48        1      active sync   /dev/vdd
+# mkfs.ext4 -F -L LAB_RAID0 /dev/md0
+mke2fs 1.47.2 (1-Jan-2025)
+Discarding device blocks:      0/454656             done                            
+Creating filesystem with 454656 1k blocks and 113792 inodes
+Filesystem UUID: 50f8390e-3058-47a6-9568-19054394304d
+Superblock backups stored on blocks: 
+	8193, 24577, 40961, 57345, 73729, 204801, 221185, 401409
+
+Allocating group tables:  0/56     done                            
+Writing inode tables:  0/56     done                            
+Creating journal (8192 blocks): done
+Writing superblocks and filesystem accounting information:  0/56     done
+
+# mount /dev/md0 /mnt/lab3-raid
+# findmnt --mountpoint /mnt/lab3-raid -o SOURCE\,TARGET\,FSTYPE
+SOURCE   TARGET         FSTYPE
+/dev/md0 /mnt/lab3-raid ext4
+# printf ... > /mnt/lab3-raid/raid0-test.txt
+# cat /mnt/lab3-raid/raid0-test.txt
+RAID0 data
+# umount /mnt/lab3-raid
+# mdadm --stop /dev/md0
+mdadm: stopped /dev/md0
+# mdadm --zero-superblock /dev/vdc /dev/vdd
+# mdadm --create /dev/md0 --run --level=1 --raid-devices=2 /dev/vdc /dev/vdd
+mdadm: Note: this array has metadata at the start and
+    may not be suitable as a boot device.  If you plan to
+    store '/boot' on this device please ensure that
+    your boot-loader understands md/v1.x metadata, or use
+    --metadata=0.90
+mdadm: Defaulting to version 1.2 metadata
+mdadm: array /dev/md0 started.
+# mdadm --detail /dev/md0
+/dev/md0:
+           Version : 1.2
+     Creation Time : Thu Dec  3 13:17:26 2026
+        Raid Level : raid1
+        Array Size : 228352 (223.00 MiB 233.83 MB)
+     Used Dev Size : 228352 (223.00 MiB 233.83 MB)
+      Raid Devices : 2
+     Total Devices : 2
+       Persistence : Superblock is persistent
+
+       Update Time : Thu Dec  3 13:17:26 2026
+             State : clean, resyncing 
+    Active Devices : 2
+   Working Devices : 2
+    Failed Devices : 0
+     Spare Devices : 0
+
+Consistency Policy : resync
+
+     Resync Status : 9% complete
+
+              Name : lab-storage:0  (local to host lab-storage)
+              UUID : 29b5ecea:53a1b618:c3aa83ff:8d4fd2a9
+            Events : 2
+
+    Number   Major   Minor   RaidDevice State
+       0     254       32        0      active sync   /dev/vdc
+       1     254       48        1      active sync   /dev/vdd
+# mdadm --wait /dev/md0
+# mkfs.ext4 -F -L LAB_RAID1 /dev/md0
+mke2fs 1.47.2 (1-Jan-2025)
+Discarding device blocks:      0/228352             done                            
+Creating filesystem with 228352 1k blocks and 57120 inodes
+Filesystem UUID: f4345e88-4891-4abd-9182-a835b3464444
+Superblock backups stored on blocks: 
+	8193, 24577, 40961, 57345, 73729, 204801, 221185
+
+Allocating group tables:  0/28     done                            
+Writing inode tables:  0/28     done                            
+Creating journal (4096 blocks): done
+Writing superblocks and filesystem accounting information:  0/28     done
+
+# mount /dev/md0 /mnt/lab3-raid
+# findmnt --mountpoint /mnt/lab3-raid -o SOURCE\,TARGET\,FSTYPE
+SOURCE   TARGET         FSTYPE
+/dev/md0 /mnt/lab3-raid ext4
+# printf ... > /mnt/lab3-raid/raid1-test.txt
+# sync
+3fa7735e2eb270e387a32d271e59c6d3c09f91570074ca06bd7e32cb3b051a52  /mnt/lab3-raid/raid1-test.txt
+# mdadm /dev/md0 --fail /dev/vdd
+# mdadm /dev/md0 --remove /dev/vdd
+mdadm: hot removed /dev/vdd from /dev/md0
+# mdadm --detail /dev/md0
+/dev/md0:
+           Version : 1.2
+     Creation Time : Thu Dec  3 13:17:26 2026
+        Raid Level : raid1
+        Array Size : 228352 (223.00 MiB 233.83 MB)
+     Used Dev Size : 228352 (223.00 MiB 233.83 MB)
+      Raid Devices : 2
+     Total Devices : 1
+       Persistence : Superblock is persistent
+
+       Update Time : Thu Dec  3 13:17:28 2026
+             State : active, degraded 
+    Active Devices : 1
+   Working Devices : 1
+    Failed Devices : 0
+     Spare Devices : 0
+
+Consistency Policy : resync
+
+              Name : lab-storage:0  (local to host lab-storage)
+              UUID : 29b5ecea:53a1b618:c3aa83ff:8d4fd2a9
+            Events : 22
+
+    Number   Major   Minor   RaidDevice State
+       0     254       32        0      active sync   /dev/vdc
+       -       0        0        1      removed
+# cat /mnt/lab3-raid/raid1-test.txt
+RAID1 data preserve across simulated failure
+3fa7735e2eb270e387a32d271e59c6d3c09f91570074ca06bd7e32cb3b051a52  /mnt/lab3-raid/raid1-test.txt
+# mdadm --zero-superblock /dev/vdd
+# mdadm /dev/md0 --add /dev/vdd
+mdadm: added /dev/vdd
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [>....................]  recovery =  0.0% (1/228352) finish=0.0min speed=228352K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [=>...................]  recovery =  7.1% (16384/228352) finish=0.2min speed=16384K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [==>..................]  recovery = 14.3% (33152/228352) finish=0.1min speed=16576K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [====>................]  recovery = 21.4% (49408/228352) finish=0.1min speed=16469K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [=====>...............]  recovery = 28.1% (64768/228352) finish=0.1min speed=16192K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [=======>.............]  recovery = 35.5% (81792/228352) finish=0.1min speed=16358K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [========>............]  recovery = 42.2% (97152/228352) finish=0.1min speed=16192K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [=========>...........]  recovery = 49.4% (113536/228352) finish=0.1min speed=16219K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [============>........]  recovery = 63.5% (145408/228352) finish=0.0min speed=18176K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [==============>......]  recovery = 70.2% (160896/228352) finish=0.0min speed=17877K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [===============>.....]  recovery = 77.4% (177536/228352) finish=0.0min speed=17753K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [================>....]  recovery = 82.1% (188352/228352) finish=0.0min speed=17122K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [================>....]  recovery = 84.1% (192512/228352) finish=0.0min speed=16042K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/1] [U_]
+      [==================>..]  recovery = 91.4% (209408/228352) finish=0.0min speed=16108K/sec
+      
+unused devices: <none>
+# cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md0 : active raid1 vdd[2] vdc[0]
+      228352 blocks super 1.2 [2/2] [UU]
+      
+unused devices: <none>
+# mdadm --detail /dev/md0
+/dev/md0:
+           Version : 1.2
+     Creation Time : Thu Dec  3 13:17:26 2026
+        Raid Level : raid1
+        Array Size : 228352 (223.00 MiB 233.83 MB)
+     Used Dev Size : 228352 (223.00 MiB 233.83 MB)
+      Raid Devices : 2
+     Total Devices : 2
+       Persistence : Superblock is persistent
+
+       Update Time : Thu Dec  3 13:17:42 2026
+             State : clean 
+    Active Devices : 2
+   Working Devices : 2
+    Failed Devices : 0
+     Spare Devices : 0
+
+Consistency Policy : resync
+
+              Name : lab-storage:0  (local to host lab-storage)
+              UUID : 29b5ecea:53a1b618:c3aa83ff:8d4fd2a9
+            Events : 46
+
+    Number   Major   Minor   RaidDevice State
+       0     254       32        0      active sync   /dev/vdc
+       2     254       48        1      active sync   /dev/vdd
+# sha256sum /mnt/lab3-raid/raid1-test.txt
+3fa7735e2eb270e387a32d271e59c6d3c09f91570074ca06bd7e32cb3b051a52  /mnt/lab3-raid/raid1-test.txt

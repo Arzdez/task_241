@@ -1,0 +1,119 @@
++ dpkg-query -W iptables 
+iptables	1.8.11-2
++ ip netns add lab9client 
++ ip link add labfw0 type veth peer name labfw1 
++ ip link set labfw1 netns lab9client 
++ ip addr add 10.203.19.1/30 dev labfw0 
++ ip link set labfw0 up 
++ ip netns exec lab9client ip addr add 10.203.19.2/30 dev labfw1 
++ ip netns exec lab9client ip link set labfw1 up 
++ ip netns exec lab9client ip link set lo up 
++ useradd -m -s /bin/bash lab9ssh 
++ /usr/sbin/sshd -t -f /var/lib/course-firewall/sshd_config 
++ iptables -S 
+-P INPUT ACCEPT
+-P FORWARD ACCEPT
+-P OUTPUT ACCEPT
++ cat /var/lib/course-firewall/session1.txt 
++ ip netns exec lab9client ssh -F /dev/null -p 22292 -o BatchMode=yes -o ConnectTimeout=4 -o UserKnownHostsFile=/var/lib/course-firewall/known_hosts -o StrictHostKeyChecking=yes -i /var/lib/course-firewall/client_key lab9ssh@10.203.19.1 echo\ SSH-session-1-open\;\ sleep\ 12\;\ echo\ SSH-session-1-retained 
+SSH-session-1-open
++ iptables -N COURSE_LAB9_IN 
++ iptables -A COURSE_LAB9_IN -i lo -j ACCEPT 
++ iptables -A COURSE_LAB9_IN -m conntrack --ctstate ESTABLISHED\,RELATED -j ACCEPT 
++ iptables -A COURSE_LAB9_IN -p tcp --dport 22292 -j ACCEPT 
++ iptables -A COURSE_LAB9_IN -p icmp --icmp-type echo-request -j ACCEPT 
++ iptables -A COURSE_LAB9_IN -j DROP 
++ iptables -I INPUT 1 -j COURSE_LAB9_IN 
+=== independent second SSH session ===
++ ip netns exec lab9client ssh -F /dev/null -p 22292 -o BatchMode=yes -o ConnectTimeout=4 -o UserKnownHostsFile=/var/lib/course-firewall/known_hosts -o StrictHostKeyChecking=yes -i /var/lib/course-firewall/client_key lab9ssh@10.203.19.1 id\ -un 
+lab9ssh
++ cat /var/lib/course-firewall/session1.txt 
++ ip netns exec lab9client ssh -F /dev/null -p 22292 -o BatchMode=yes -o ConnectTimeout=4 -o UserKnownHostsFile=/var/lib/course-firewall/known_hosts -o StrictHostKeyChecking=yes -i /var/lib/course-firewall/client_key lab9ssh@10.203.19.1 echo\ SSH-session-1-open\;\ sleep\ 12\;\ echo\ SSH-session-1-retained 
+SSH-session-1-open
+SSH-session-1-retained
++ ip netns exec lab9client ping -c 1 -W 2 10.203.19.1 
+PING 10.203.19.1 (10.203.19.1) 56(84) bytes of data.
+64 bytes from 10.203.19.1: icmp_seq=1 ttl=64 time=2.55 ms
+
+--- 10.203.19.1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 2.553/2.553/2.553/0.000 ms
++ ip netns exec lab9client python3 -c $'import socket,sys\nwith socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=2):\n print("TCP connected:",sys.argv[1],sys.argv[2])' 10.203.19.1 18089 
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    with socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=2):
+         ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/socket.py", line 864, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.13/socket.py", line 849, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+TimeoutError: timed out
++ iptables -I COURSE_LAB9_IN 4 -p tcp --dport 18089 -j ACCEPT 
++ ip netns exec lab9client python3 -c $'import socket,sys\nwith socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=2):\n print("TCP connected:",sys.argv[1],sys.argv[2])' 10.203.19.1 18089 
+TCP connected: 10.203.19.1 18089
++ iptables -D COURSE_LAB9_IN -p tcp --dport 18089 -j ACCEPT 
++ ip netns exec lab9client python3 -c $'import socket,sys\nwith socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=2):\n print("TCP connected:",sys.argv[1],sys.argv[2])' 10.203.19.1 18089 
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    with socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=2):
+         ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/socket.py", line 864, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.13/socket.py", line 849, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+TimeoutError: timed out
++ iptables -S 
+-P INPUT ACCEPT
+-P FORWARD ACCEPT
+-P OUTPUT ACCEPT
+-N COURSE_LAB9_IN
+-A INPUT -j COURSE_LAB9_IN
+-A COURSE_LAB9_IN -i lo -j ACCEPT
+-A COURSE_LAB9_IN -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A COURSE_LAB9_IN -p tcp -m tcp --dport 22292 -j ACCEPT
+-A COURSE_LAB9_IN -p icmp -m icmp --icmp-type 8 -j ACCEPT
+-A COURSE_LAB9_IN -j DROP
++ grep -E \^-A\ \(INPUT\|COURSE_LAB9_IN\) /var/lib/course-firewall/persistent.rules 
+-A INPUT -j COURSE_LAB9_IN
+-A COURSE_LAB9_IN -i lo -j ACCEPT
+-A COURSE_LAB9_IN -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A COURSE_LAB9_IN -p tcp -m tcp --dport 22292 -j ACCEPT
+-A COURSE_LAB9_IN -p icmp -m icmp --icmp-type 8 -j ACCEPT
+-A COURSE_LAB9_IN -j DROP
++ systemctl daemon-reload 
++ systemctl enable lab9-iptables-restore.service lab9-resume.service 
+Created symlink '/etc/systemd/system/multi-user.target.wants/lab9-iptables-restore.service' -> '/etc/systemd/system/lab9-iptables-restore.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/lab9-resume.service' -> '/etc/systemd/system/lab9-resume.service'.
+REBOOT_REQUIRED: iptables verification continues in lab9-resume.service
+
+LAB_SCREEN_IPTABLES_RULES_READY
+== END services initial run ==
+Awaiting explicit completion after reboot
++ cat /var/lib/course-firewall/boot-before 
+7b700680-4d3a-41f7-9ea9-b486dfe72bb6
++ cat /proc/sys/kernel/random/boot_id 
+7f135f88-ec5d-4369-be8d-2b9be1477439
++ systemctl is-active lab9-iptables-restore.service 
+active
++ iptables -S COURSE_LAB9_IN 
+-N COURSE_LAB9_IN
+-A COURSE_LAB9_IN -i lo -j ACCEPT
+-A COURSE_LAB9_IN -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A COURSE_LAB9_IN -p tcp -m tcp --dport 22292 -j ACCEPT
+-A COURSE_LAB9_IN -p icmp -m icmp --icmp-type 8 -j ACCEPT
+-A COURSE_LAB9_IN -j DROP
++ iptables -C INPUT -j COURSE_LAB9_IN 
++ ip netns add lab9client 
++ ip link add labfw0 type veth peer name labfw1 
++ ip link set labfw1 netns lab9client 
++ ip addr add 10.203.19.1/30 dev labfw0 
++ ip link set labfw0 up 
++ ip netns exec lab9client ip addr add 10.203.19.2/30 dev labfw1 
++ ip netns exec lab9client ip link set labfw1 up 
++ ip netns exec lab9client ip link set lo up 
++ /usr/sbin/sshd -t -f /var/lib/course-firewall/sshd_config 
++ ip netns exec lab9client ssh -F /dev/null -p 22292 -o BatchMode=yes -o ConnectTimeout=4 -o UserKnownHostsFile=/var/lib/course-firewall/known_hosts -o StrictHostKeyChecking=yes -i /var/lib/course-firewall/client_key lab9ssh@10.203.19.1 id\ -un 
+lab9ssh
+PASS: persisted firewall rules detected after real reboot

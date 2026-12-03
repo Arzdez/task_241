@@ -1,0 +1,56 @@
++ printf '3\n1\n'
++ printf '2\n1\n'
++ cat numbers.txt
+3
+1
+2
+1
++ emit
++ printf 'data to stdout\n'
++ printf 'diagnostic to stderr\n'
+diagnostic to stderr
++ cat only-out.txt
+data to stdout
++ emit
++ printf 'data to stdout\n'
+data to stdout
++ printf 'diagnostic to stderr\n'
++ cat only-err.txt
+diagnostic to stderr
++ emit
++ printf 'data to stdout\n'
++ printf 'diagnostic to stderr\n'
++ cat combined.txt
+data to stdout
+diagnostic to stderr
++ emit
++ printf 'data to stdout\n'
++ printf 'diagnostic to stderr\n'
++ cat stdout.txt stderr.txt
+data to stdout
+diagnostic to stderr
+++ cat only-out.txt
++ test 'data to stdout' = 'data to stdout'
+++ cat only-err.txt
++ test 'diagnostic to stderr' = 'diagnostic to stderr'
++ cmp only-out.txt stdout.txt
++ cmp only-err.txt stderr.txt
++ cat only-out.txt only-err.txt
++ cmp - combined.txt
++ sort -n
+1
+1
+2
+3
++ emit
++ printf 'data to stdout\n'
++ printf 'diagnostic to stderr\n'
++ printf 'both streams discarded\n'
+both streams discarded
++ cat numbers.txt
++ sort -n
++ uniq -c
+      2 1
+      1 2
+      1 3
++ rm -rf -- /tmp/tmp.3yUKZDqEHM

@@ -1,0 +1,72 @@
++ useradd -m -s /bin/bash user1
++ useradd -m -s /bin/sh user2
++ set +x
+Two generated test passwords set. Status P means usable password.
++ passwd -S user1
+user1 P 2026-12-03 0 99999 7 -1
++ passwd -S user2
+user2 P 2026-12-03 0 99999 7 -1
++ groupadd labusers
++ usermod -aG sudo,labusers user1
++ usermod -aG labusers user2
++ getent passwd user1 user2
+user1:x:1001:1001::/home/user1:/bin/bash
+user2:x:1002:1002::/home/user2:/bin/sh
++ getent group sudo labusers
+sudo:x:27:debian,user1
+labusers:x:1003:user1,user2
++ id user1
+uid=1001(user1) gid=1001(user1) groups=1001(user1),27(sudo),1003(labusers)
++ sudo -l -U user1
+Matching Defaults entries for user1 on lab-basic:
+    env_reset, mail_badpass,
+    secure_path=/usr/local/sbin\:/usr/local/bin\:/usr/sbin\:/usr/bin\:/sbin\:/bin,
+    use_pty
+
+User user1 may run the following commands on lab-basic:
+    (ALL : ALL) ALL
+++ getent passwd user1
+++ cut -d: -f7
++ test /bin/bash = /bin/bash
+++ getent passwd user2
+++ cut -d: -f7
++ test /bin/sh = /bin/sh
++ id -nG user1
++ grep -qw sudo
++ id -nG user1
++ grep -qw labusers
++ id -nG user2
++ grep -qw labusers
++ ls -la /home/user1
+total 20
+drwx------ 2 user1 user1 4096 Dec  3 13:14 .
+drwxr-xr-x 5 root  root  4096 Dec  3 13:14 ..
+-rw-r--r-- 1 user1 user1  220 Jul 12 16:58 .bash_logout
+-rw-r--r-- 1 user1 user1 3526 Jul 12 16:58 .bashrc
+-rw-r--r-- 1 user1 user1  807 Jul 12 16:58 .profile
+++ mktemp /var/tmp/lab2-permissions.XXXXXX
++ testfile=/var/tmp/lab2-permissions.8ufmLi
++ printf 'permissions demo\n'
++ chmod 644 /var/tmp/lab2-permissions.8ufmLi
++ stat -c '%a %A %U:%G %n' /var/tmp/lab2-permissions.8ufmLi
+644 -rw-r--r-- root:root /var/tmp/lab2-permissions.8ufmLi
++ chmod 777 /var/tmp/lab2-permissions.8ufmLi
++ stat -c '%a %A %U:%G %n' /var/tmp/lab2-permissions.8ufmLi
+777 -rwxrwxrwx root:root /var/tmp/lab2-permissions.8ufmLi
++ chmod 644 /var/tmp/lab2-permissions.8ufmLi
++ stat -c '%a %A %U:%G %n' /var/tmp/lab2-permissions.8ufmLi
+644 -rw-r--r-- root:root /var/tmp/lab2-permissions.8ufmLi
++ chown user1:labusers /var/tmp/lab2-permissions.8ufmLi
++ stat -c '%a %A %U:%G %n' /var/tmp/lab2-permissions.8ufmLi
+644 -rw-r--r-- user1:labusers /var/tmp/lab2-permissions.8ufmLi
++ runuser -u user1 -- bash -c 'test -w "$1" && echo "owner can write"' _ /var/tmp/lab2-permissions.8ufmLi
+owner can write
++ runuser -u user2 -- sh -c 'test -r "$1" && ! test -w "$1" && echo "another user can read, but cannot write"' _ /var/tmp/lab2-permissions.8ufmLi
+another user can read, but cannot write
++ userdel user2
++ getent passwd user2
++ echo 'user2 absent from account database'
+user2 absent from account database
++ ls -ld /home/user2
+drwx------ 2 1002 1002 4096 Dec  3 13:14 /home/user2
++ rm -- /var/tmp/lab2-permissions.8ufmLi
