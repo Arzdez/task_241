@@ -1,0 +1,127 @@
+# cat /etc/fstab
+PARTUUID=1593293c-a732-44cd-acdb-651f97532215 / ext4 rw,discard,errors=remount-ro,x-systemd.growfs 0 1
+PARTUUID=86992d33-3347-4108-9e0b-42b69e7113c9 /boot/efi vfat defaults,umask=077 0 2
+# lsblk -o PATH\,SIZE\,TYPE\,SERIAL\,FSTYPE\,MOUNTPOINTS
+PATH        SIZE TYPE SERIAL     FSTYPE  MOUNTPOINTS
+/dev/sr0    368K rom  QM00001    iso9660 
+/dev/sr1    370K rom  QM00002    iso9660 
+/dev/sr2   81.3M rom  QM00003    iso9660 /mnt/course-apt
+/dev/vda      7G disk                    
+/dev/vda1   6.9G part            ext4    /
+/dev/vda14    3M part                    
+/dev/vda15  124M part            vfat    /boot/efi
+/dev/vdb    224M disk LAB-FSTAB          
+/dev/vdc    224M disk LAB-RAID-A         
+/dev/vdd    224M disk LAB-RAID-B         
+wipefs: invalid offset argument: 'TYPE': Invalid argument
+# printf "label: gpt\n, , L\n" | sfdisk /dev/vdb
+Checking that no-one is using this disk right now ... OK
+
+Disk /dev/vdb: 224 MiB, 234881024 bytes, 458752 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+
+>>> Script header accepted.
+>>> Created a new GPT disklabel (GUID: 1324FCEE-7826-4ACD-8DDF-04610E0B2875).
+/dev/vdb1: Created a new partition 1 of type 'Linux filesystem' and of size 222 MiB.
+/dev/vdb2: Done.
+
+New situation:
+Disklabel type: gpt
+Disk identifier: 1324FCEE-7826-4ACD-8DDF-04610E0B2875
+
+Device     Start    End Sectors  Size Type
+/dev/vdb1   2048 456703  454656  222M Linux filesystem
+
+The partition table has been altered.
+Calling ioctl() to re-read partition table.
+Syncing disks.
+# sfdisk -d /dev/vdb
+label: gpt
+label-id: 1324FCEE-7826-4ACD-8DDF-04610E0B2875
+device: /dev/vdb
+unit: sectors
+first-lba: 2048
+last-lba: 458718
+sector-size: 512
+
+/dev/vdb1 : start=        2048, size=      454656, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=9F4A43EB-4AAA-48CF-9B30-B07DF13FA4D4
+# mkfs.ext4 -L LAB3_EXT4 /dev/vdb1
+mke2fs 1.47.2 (1-Jan-2025)
+Discarding device blocks:      0/227328             done                            
+Creating filesystem with 227328 1k blocks and 56896 inodes
+Filesystem UUID: 8ad81755-997f-41c6-9ef3-2b691c180ddf
+Superblock backups stored on blocks: 
+	8193, 24577, 40961, 57345, 73729, 204801, 221185
+
+Allocating group tables:  0/28     done                            
+Writing inode tables:  0/28     done                            
+Creating journal (4096 blocks): done
+Writing superblocks and filesystem accounting information:  0/28     done
+
+# mkdir /mnt/lab3-ext4
+# mount /dev/vdb1 /mnt/lab3-ext4
+# findmnt --mountpoint /mnt/lab3-ext4 -o SOURCE\,TARGET\,FSTYPE
+SOURCE    TARGET         FSTYPE
+/dev/vdb1 /mnt/lab3-ext4 ext4
+# printf ... > /mnt/lab3-ext4/first.txt; printf ... > /mnt/lab3-ext4/second.txt
+# ls -la /mnt/lab3-ext4
+total 19
+drwxr-xr-x 3 root root  1024 Dec  3 13:17 .
+drwxr-xr-x 5 root root  4096 Dec  3 13:17 ..
+-rw-r--r-- 1 root root    18 Dec  3 13:17 first.txt
+drwx------ 2 root root 12288 Dec  3 13:17 lost+found
+-rw-r--r-- 1 root root    18 Dec  3 13:17 second.txt
+# umount /mnt/lab3-ext4
+# ls -la /mnt/lab3-ext4
+total 8
+drwxr-xr-x 2 root root 4096 Dec  3 13:17 .
+drwxr-xr-x 5 root root 4096 Dec  3 13:17 ..
+# blkid /dev/vdb1
+/dev/vdb1: LABEL="LAB3_EXT4" UUID="8ad81755-997f-41c6-9ef3-2b691c180ddf" BLOCK_SIZE="1024" TYPE="ext4" PARTUUID="9f4a43eb-4aaa-48cf-9b30-b07df13fa4d4"
+# cp -p /etc/fstab /etc/fstab.pre-lab3
+# grep 8ad81755-997f-41c6-9ef3-2b691c180ddf /etc/fstab
+UUID=8ad81755-997f-41c6-9ef3-2b691c180ddf /mnt/lab3-ext4 ext4 defaults 0 2
+# findmnt --verify --verbose --tab-file /etc/fstab
+
+0 parse errors, 0 errors, 1 warning
+/
+   [ ] target exists
+   [ ] VFS options: rw
+   [ ] FS options: discard,errors=remount-ro
+   [ ] userspace options: x-systemd.growfs
+   [ ] PARTUUID=1593293c-a732-44cd-acdb-651f97532215 translated to /dev/vda1
+   [ ] source /dev/vda1 exists
+   [ ] FS type is ext4
+/boot/efi
+   [ ] target exists
+   [ ] FS options: umask=077
+   [ ] PARTUUID=86992d33-3347-4108-9e0b-42b69e7113c9 translated to /dev/vda15
+   [ ] source /dev/vda15 exists
+   [ ] FS type is vfat
+/mnt/lab3-ext4
+   [ ] target exists
+   [ ] UUID=8ad81755-997f-41c6-9ef3-2b691c180ddf translated to /dev/vdb1
+   [ ] source /dev/vdb1 exists
+   [ ] FS type is ext4
+   [W] your fstab has been modified, but systemd still uses the old version;
+       use 'systemctl daemon-reload' to reload
+# cat /proc/sys/kernel/random/boot_id
+d8b81482-e709-4b84-934f-b260a47e1aac
+
+Boot ID before: d8b81482-e709-4b84-934f-b260a47e1aac
+Boot ID after:  b75ccf1d-cc54-407e-ae06-c75c54c3188f
+# findmnt --mountpoint /mnt/lab3-ext4 -o SOURCE\,TARGET\,FSTYPE\,OPTIONS
+SOURCE    TARGET         FSTYPE OPTIONS
+/dev/vdb1 /mnt/lab3-ext4 ext4   rw,relatime
+# ls -la /mnt/lab3-ext4
+total 19
+drwxr-xr-x 3 root root  1024 Dec  3 13:17 .
+drwxr-xr-x 6 root root  4096 Dec  3 13:17 ..
+-rw-r--r-- 1 root root    18 Dec  3 13:17 first.txt
+drwx------ 2 root root 12288 Dec  3 13:17 lost+found
+-rw-r--r-- 1 root root    18 Dec  3 13:17 second.txt
+# cat /mnt/lab3-ext4/first.txt /mnt/lab3-ext4/second.txt
+Persistent test 1
+Persistent test 2

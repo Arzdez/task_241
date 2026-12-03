@@ -1,0 +1,63 @@
++ pwd
+/tmp/tmp.DRBQ7t9H6m
++ mkdir -p lab/inbox/2026 lab/archive lab/backup
++ touch lab/.note
++ ls lab
+archive
+backup
+inbox
++ ls -a lab
+.
+..
+.note
+archive
+backup
+inbox
++ cd lab/inbox/2026
++ pwd
+/tmp/tmp.DRBQ7t9H6m/lab/inbox/2026
++ printf '3\n1\n2\n'
++ cat original.txt
+3
+1
+2
++ cd ../..
++ pwd
+/tmp/tmp.DRBQ7t9H6m/lab
++ mv inbox/2026/original.txt archive/
++ cp archive/original.txt backup/
++ mv backup/original.txt backup/copy.txt
++ diff -u archive/original.txt backup/copy.txt
++ printf 'diff exit=0 (identical)\n'
+diff exit=0 (identical)
++ sort -n archive/original.txt
+1
+2
+3
++ sort -nr archive/original.txt
+3
+2
+1
++ find . -type f -name copy.txt
+./backup/copy.txt
++ find . -print
++ LC_ALL=C
++ sort
+.
+./.note
+./archive
+./archive/original.txt
+./backup
+./backup/copy.txt
+./inbox
+./inbox/2026
++ rm archive/original.txt backup/copy.txt .note
++ rmdir inbox/2026 inbox archive backup
++ cd ..
++ rmdir lab
++ test '!' -e lab
++ ls -la
+total 0
+drwx------ 2 root root  40 Dec  3 13:14 .
+drwxrwxrwt 9 root root 180 Dec  3 13:14 ..
++ rm -rf -- /tmp/tmp.DRBQ7t9H6m

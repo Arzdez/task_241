@@ -1,0 +1,30 @@
+LAB 2 / Debian 13 (QEMU) / 1. Block login
+root@linux-lab2:~# getent passwd user1
+user1:x:1001:1001::/home/user1:/bin/bash
+root@linux-lab2:~# usermod -s /usr/sbin/nologin user1
+root@linux-lab2:~# getent passwd user1
+user1:x:1001:1001::/home/user1:/usr/sbin/nologin
+labcheck@linux-lab2:~$ su - user1 -c 'id -un'
+Password:
+This account is currently not available.
+exit=1
+LAB 2 / Debian 13 (QEMU) / 2. Restore login
+root@linux-lab2:~# usermod -s /bin/bash user1
+root@linux-lab2:~# getent passwd user1
+user1:x:1001:1001::/home/user1:/bin/bash
+labcheck@linux-lab2:~$ su - user1 -c 'id -un'
+Password:
+user1
+exit=0
+LAB 2 / Debian 13 (QEMU) / 3. Username and UID
+root@linux-lab2:~# useradd -M user1
+useradd: user 'user1' already exists
+duplicate name exit=9
+root@linux-lab2:~# useradd -M -o -u 1001 -g user1 labuid
+root@linux-lab2:~# getent passwd user1 labuid
+user1:x:1001:1001::/home/user1:/bin/bash
+labuid:x:1001:1001::/home/labuid:/bin/sh
+root@linux-lab2:~# id -u user1
+1001
+root@linux-lab2:~# id -u labuid
+1001

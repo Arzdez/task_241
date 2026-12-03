@@ -1,0 +1,86 @@
++ cat
++ systemctl daemon-reload
++ systemctl enable --now lab241-state-demo.service
+Created symlink '/etc/systemd/system/multi-user.target.wants/lab241-state-demo.service' -> '/etc/systemd/system/lab241-state-demo.service'.
++ systemctl status lab241-state-demo.service --no-pager
+* lab241-state-demo.service - Lab 241 service-state demonstration
+     Loaded: loaded (/etc/systemd/system/lab241-state-demo.service; enabled; preset: enabled)
+     Active: active (exited) since Thu 2026-12-03 13:17:15 UTC; 177ms ago
+ Invocation: f9fc8b7173a24af0b7252a3a65f343d7
+    Process: 2093 ExecStart=/bin/sh -c test ! -e /run/lab241-state-demo.fail (code=exited, status=0/SUCCESS)
+   Main PID: 2093 (code=exited, status=0/SUCCESS)
+   Mem peak: 1.8M
+        CPU: 86ms
+
+Dec 03 13:17:15 lab-system systemd[1]: Starting lab241-state-demo.service - Lab 241 service-state demonstration...
+Dec 03 13:17:15 lab-system systemd[1]: Finished lab241-state-demo.service - Lab 241 service-state demonstration.
++ systemctl stop lab241-state-demo.service
++ systemctl is-active lab241-state-demo.service
+inactive
++ :
++ systemctl start lab241-state-demo.service
++ systemctl is-active lab241-state-demo.service
+active
++ systemctl disable lab241-state-demo.service
+Removed '/etc/systemd/system/multi-user.target.wants/lab241-state-demo.service'.
++ systemctl is-enabled lab241-state-demo.service
+disabled
++ :
++ systemctl is-active lab241-state-demo.service
+active
++ systemctl enable lab241-state-demo.service
+Created symlink '/etc/systemd/system/multi-user.target.wants/lab241-state-demo.service' -> '/etc/systemd/system/lab241-state-demo.service'.
++ systemctl is-enabled lab241-state-demo.service
+enabled
++ systemctl stop lab241-state-demo.service
++ touch /run/lab241-state-demo.fail
++ systemctl start lab241-state-demo.service
+Job for lab241-state-demo.service failed because the control process exited with error code.
+See "systemctl status lab241-state-demo.service" and "journalctl -xeu lab241-state-demo.service" for details.
+++ systemctl is-active lab241-state-demo.service
+++ :
++ [[ failed == failed ]]
++ systemctl status lab241-state-demo.service --no-pager
+x lab241-state-demo.service - Lab 241 service-state demonstration
+     Loaded: loaded (/etc/systemd/system/lab241-state-demo.service; enabled; preset: enabled)
+     Active: failed (Result: exit-code) since Thu 2026-12-03 13:17:22 UTC; 293ms ago
+   Duration: 5.974s
+ Invocation: 6c0d573778e646ddbc9c74bb883aa701
+    Process: 2172 ExecStart=/bin/sh -c test ! -e /run/lab241-state-demo.fail (code=exited, status=1/FAILURE)
+   Main PID: 2172 (code=exited, status=1/FAILURE)
+   Mem peak: 1.6M
+        CPU: 95ms
+
+Dec 03 13:17:21 lab-system systemd[1]: Starting lab241-state-demo.service - Lab 241 service-state demonstration...
+Dec 03 13:17:22 lab-system systemd[1]: lab241-state-demo.service: Main process exited, code=exited, status=1/FAILURE
+Dec 03 13:17:22 lab-system systemd[1]: lab241-state-demo.service: Failed with result 'exit-code'.
+Dec 03 13:17:22 lab-system systemd[1]: Failed to start lab241-state-demo.service - Lab 241 service-state demonstration.
++ :
++ rm -- /run/lab241-state-demo.fail
++ systemctl reset-failed lab241-state-demo.service
++ systemctl start lab241-state-demo.service
++ systemctl is-active lab241-state-demo.service
+active
++ systemctl list-timers --all --no-pager
+NEXT                          LEFT LAST PASSED UNIT                         ACTIVATES
+Thu 2026-12-03 13:28:20 UTC  10min -         - systemd-tmpfiles-clean.timer systemd-tmpfiles-clean.service
+Thu 2026-12-03 14:00:00 UTC  42min -         - apt-listchanges.timer        apt-listchanges.service
+Fri 2026-12-04 00:00:00 UTC    10h -         - dpkg-db-backup.timer         dpkg-db-backup.service
+Fri 2026-12-04 04:27:54 UTC    15h -         - apt-daily.timer              apt-daily.service
+Fri 2026-12-04 05:02:48 UTC    15h -         - man-db.timer                 man-db.service
+Fri 2026-12-04 06:16:19 UTC    16h -         - apt-daily-upgrade.timer      apt-daily-upgrade.service
+Sun 2026-12-06 03:10:13 UTC 2 days -         - e2scrub_all.timer            e2scrub_all.service
+Mon 2026-12-07 00:38:27 UTC 3 days -         - fstrim.timer                 fstrim.service
+
+8 timers listed.
+++ systemctl list-unit-files --type=timer --no-legend
+++ awk 'NR==1{print $1}'
++ timer=apt-daily-upgrade.timer
++ [[ -n apt-daily-upgrade.timer ]]
++ systemctl show apt-daily-upgrade.timer -p Id -p Triggers -p TimersCalendar
+TimersCalendar={ OnCalendar=*-*-* 06:00:00 ; next_elapse=Fri 2026-12-04 06:00:00 UTC }
+Id=apt-daily-upgrade.timer
+Triggers=apt-daily-upgrade.service
++ printf '\nLAB PASS: units\n'
+
+LAB PASS: units

@@ -1,0 +1,238 @@
+== BEGIN network: Debian 13 isolated QEMU ==
+Ign:1 file:/mnt/course-apt ./ InRelease
+Ign:2 file:/mnt/course-apt ./ Release
+Get:3 file:/mnt/course-apt ./ Packages
+Err:4 file:/mnt/course-apt ./ Translation-en
+  File not found - /mnt/course-apt/./en.xz (2: No such file or directory)
+Err:4 file:/mnt/course-apt ./ Translation-en
+  File not found - /mnt/course-apt/./en.bz2 (2: No such file or directory)
+Err:4 file:/mnt/course-apt ./ Translation-en
+  File not found - /mnt/course-apt/./en.lzma (2: No such file or directory)
+Err:4 file:/mnt/course-apt ./ Translation-en
+  File not found - /mnt/course-apt/./en.gz (2: No such file or directory)
+Err:4 file:/mnt/course-apt ./ Translation-en
+  File not found - /mnt/course-apt/./en.lz4 (2: No such file or directory)
+Err:4 file:/mnt/course-apt ./ Translation-en
+  File not found - /mnt/course-apt/./en.zst (2: No such file or directory)
+Ign:4 file:/mnt/course-apt ./ Translation-en
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+iproute2 is already the newest version (6.15.0-1).
+iproute2 set to manually installed.
+iputils-ping is already the newest version (3:20240905-3).
+openssh-server is already the newest version (1:10.0p1-7+deb13u4).
+openssh-client is already the newest version (1:10.0p1-7+deb13u4).
+openssh-client set to manually installed.
+The following NEW packages will be installed:
+  bind9-dnsutils
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 0 B/167 kB of archives.
+After this operation, 538 kB of additional disk space will be used.
+Get:1 file:/mnt/course-apt ./ bind9-dnsutils 1:9.20.30-1~deb13u1 [167 kB]
+Selecting previously unselected package bind9-dnsutils.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 20627 files and directories currently installed.)
+Preparing to unpack .../bind9-dnsutils_1%3a9.20.30-1~deb13u1_amd64.deb ...
+Unpacking bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+Setting up bind9-dnsutils (1:9.20.30-1~deb13u1) ...
+Processing triggers for man-db (2.13.1-1) ...
+
+====== 7-SSH/task1: /etc/ssh/sshd_config, настройка и проверка ======
+-rw-r--r-- 1 root root 3446 Nov 30 04:58 /etc/ssh/sshd_config
+Тестовая служба sshd, 127.0.0.1:22222; штатный сервер не изменён.
+$ useradd -m -s /bin/bash ssh-user
+$ ssh-keygen -q -t ed25519 -N '' -f /opt/course-lab/ssh-private.YUsYQDKW/lab_key
+$ install -m 0600 /opt/course-lab/ssh-private.YUsYQDKW/lab_key.pub /opt/course-lab/ssh-private.YUsYQDKW/server-keys/root
+$ install -o ssh-user -g ssh-user -m 0600 /opt/course-lab/ssh-private.YUsYQDKW/lab_key.pub /opt/course-lab/ssh-private.YUsYQDKW/server-keys/ssh-user
+$ /usr/sbin/sshd -t -f /opt/course-lab/ssh-private.YUsYQDKW/sshd_config
+port 22222
+maxauthtries 6
+permitrootlogin no
+passwordauthentication no
+kbdinteractiveauthentication no
+authenticationmethods publickey
+$ ssh -F /dev/null -p 22222 -i /opt/course-lab/ssh-private.YUsYQDKW/lab_key -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile=/opt/course-lab/ssh-private.YUsYQDKW/known_hosts -o StrictHostKeyChecking=yes -o ConnectTimeout=4 ssh-user@127.0.0.1 id\ -un
+ssh-user
+$ /usr/sbin/sshd -t -f /opt/course-lab/ssh-private.YUsYQDKW/sshd_config
+port 22222
+maxauthtries 3
+permitrootlogin yes
+passwordauthentication no
+kbdinteractiveauthentication no
+authenticationmethods publickey
+$ ssh -F /dev/null -p 22222 -i /opt/course-lab/ssh-private.YUsYQDKW/lab_key -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile=/opt/course-lab/ssh-private.YUsYQDKW/known_hosts -o StrictHostKeyChecking=yes -o ConnectTimeout=4 root@127.0.0.1 id\ -un
+root
+
+LAB_SCREEN_SSH_ROOT_ALLOWED_READY
+$ /usr/sbin/sshd -t -f /opt/course-lab/ssh-private.YUsYQDKW/sshd_config
+port 22222
+maxauthtries 3
+permitrootlogin no
+passwordauthentication no
+kbdinteractiveauthentication no
+authenticationmethods publickey
+Проверка возврата PermitRootLogin no:
+root@127.0.0.1: Permission denied (publickey).
+exit=255
+$ /usr/sbin/sshd -t -f /opt/course-lab/ssh-private.YUsYQDKW/sshd_config
+port 22222
+maxauthtries 3
+permitrootlogin no
+passwordauthentication no
+kbdinteractiveauthentication no
+denyusers ssh-user
+authenticationmethods publickey
+Проверка DenyUsers ssh-user:
+ssh-user@127.0.0.1: Permission denied (publickey).
+exit=255
+$ ssh-keygen -F \[127.0.0.1\]:22222 -f /opt/course-lab/ssh-private.YUsYQDKW/known_hosts
+# Host [127.0.0.1]:22222 found: line 1 
+[127.0.0.1]:22222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP6R9gIxWH71aBZMLK+7InYO7ciEQJnnbR0qa0UDPzeq
+
+LAB_SCREEN_SSH_ROOT_RESTORED_READY
+$ /usr/sbin/sshd -t -f /opt/course-lab/ssh-private.YUsYQDKW/sshd_config
+
+====== 7-SSH/task2: отдельный файл SSH-клиента и подключение по псевдониму ======
+$ cat /opt/course-lab/ssh-private.YUsYQDKW/client/.ssh/config
+Host local-lab
+    HostName 127.0.0.1
+    User ssh-user
+    Port 22222
+    IdentityFile /opt/course-lab/ssh-private.YUsYQDKW/lab_key
+    UserKnownHostsFile /opt/course-lab/ssh-private.YUsYQDKW/known_hosts
+    StrictHostKeyChecking yes
+    IdentitiesOnly yes
+    BatchMode yes
+$ ssh -F /opt/course-lab/ssh-private.YUsYQDKW/client/.ssh/config local-lab id\ -un
+ssh-user
+
+LAB_SCREEN_SSH_ALIAS_READY
+
+====== 7-SSH/task3: ключ, права и запрет парольной аутентификации ======
+$ install -d -o ssh-user -g ssh-user -m 0700 /home/ssh-user/.ssh
+$ install -o ssh-user -g ssh-user -m 0600 /opt/course-lab/ssh-private.YUsYQDKW/lab_key.pub /home/ssh-user/.ssh/authorized_keys
+$ stat -c %a\ %U:%G\ %n /home/ssh-user/.ssh /home/ssh-user/.ssh/authorized_keys
+700 ssh-user:ssh-user /home/ssh-user/.ssh
+600 ssh-user:ssh-user /home/ssh-user/.ssh/authorized_keys
+$ /usr/sbin/sshd -t -f /opt/course-lab/ssh-private.YUsYQDKW/sshd_config
+port 22222
+maxauthtries 3
+permitrootlogin no
+passwordauthentication no
+kbdinteractiveauthentication no
+authenticationmethods publickey
+$ ssh -F /opt/course-lab/ssh-private.YUsYQDKW/client/.ssh/config -o ControlMaster=no -o ControlPath=none local-lab id\ -un
+ssh-user
+Exit request sent.
+debug1: Authentications that can continue: publickey
+ssh-user@127.0.0.1: Permission denied (publickey).
+exit=255
+
+LAB_SCREEN_SSH_KEYS_READY
+
+====== Network/task1: адреса, маршруты и проверки ======
+$ ip -br link
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+ens3             UP             52:54:00:12:34:56 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+$ ls /sys/class/net
+ens3
+lo
+$ ip -br -4 addr
+lo               UNKNOWN        127.0.0.1/8 
+ens3             UP             10.0.2.15/24 metric 100 
+$ ip -4 route
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.15 metric 100 
+Restricted guest: adding the QEMU virtual gateway temporarily.
+$ ip route add default via 10.0.2.2 dev ens3
+$ ip -4 route
+default via 10.0.2.2 dev ens3 
+10.0.2.0/24 dev ens3 proto kernel scope link src 10.0.2.15 metric 100 
+$ ip -4 addr show dev ens3
+2: ens3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    altname enp0s3
+    altname enx525400123456
+    inet 10.0.2.15/24 metric 100 brd 10.0.2.255 scope global dynamic ens3
+       valid_lft 86350sec preferred_lft 86350sec
+$ cat /sys/class/net/ens3/address
+52:54:00:12:34:56
+$ ip -4 addr add 192.0.2.50/32 dev ens3
+$ ip -br -4 addr show dev ens3
+ens3             UP             10.0.2.15/24 metric 100 192.0.2.50/32 
+$ ip -4 addr del 192.0.2.50/32 dev ens3
+$ ip -br -4 addr show dev ens3
+ens3             UP             10.0.2.15/24 metric 100 
+
+LAB_SCREEN_NETWORK_ADDRESS_READY
+Маршрут до демонстрационного адреса (без сетевого запроса):
+$ ip -4 route get 192.0.2.20
+192.0.2.20 via 10.0.2.2 dev ens3 src 10.0.2.15 uid 0 
+    cache 
+Проверка доступности шлюза:
+$ ping -c 2 -W 2 10.0.2.2
+PING 10.0.2.2 (10.0.2.2) 56(84) bytes of data.
+64 bytes from 10.0.2.2: icmp_seq=1 ttl=255 time=6.03 ms
+64 bytes from 10.0.2.2: icmp_seq=2 ttl=255 time=1.02 ms
+
+--- 10.0.2.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1003ms
+rtt min/avg/max/mdev = 1.021/3.524/6.028/2.503 ms
+ping exit=0
+$ ip -4 neigh
+10.0.2.2 dev ens3 lladdr 52:55:0a:00:02:02 REACHABLE 
+$ ip -4 neigh show to 10.0.2.2 dev ens3
+10.0.2.2 lladdr 52:55:0a:00:02:02 REACHABLE 
+DNS-настройка гостя:
+$ cat /etc/resolv.conf
+# This is /run/systemd/resolve/stub-resolv.conf managed by man:systemd-resolved(8).
+# Do not edit.
+#
+# This file might be symlinked as /etc/resolv.conf. If you're looking at
+# /etc/resolv.conf and seeing this text, you have followed the symlink.
+#
+# This is a dynamic resolv.conf file for connecting local clients to the
+# internal DNS stub resolver of systemd-resolved. This file lists all
+# configured search domains.
+#
+# Run "resolvectl status" to see details about the uplink DNS servers
+# currently in use.
+#
+# Third party programs should typically not access this file directly, but only
+# through the symlink at /etc/resolv.conf. To manage man:resolv.conf(5) in a
+# different way, replace this symlink by a static file or a different symlink.
+#
+# See man:systemd-resolved.service(8) for details about the supported modes of
+# operation for /etc/resolv.conf.
+
+nameserver 127.0.0.53
+options edns0 trust-ad
+search .
+Настроенный broadcast показан как brd в ip -4 addr show.
+Проверка DNS в локальном контуре: lab.test → 192.0.2.10.
+$ python3 /opt/course-lab/scripts/dns_fixture.py query
+DNS UDP 127.0.0.1:15353: lab.test. IN A 192.0.2.10
+$ ss -lntup
+Netid State  Recv-Q Send-Q  Local Address:Port  Peer Address:PortProcess                                   
+udp   UNCONN 0      0           127.0.0.1:15353      0.0.0.0:*    users:(("python3",pid=1019,fd=3))        
+udp   UNCONN 0      0          127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=364,fd=20))
+udp   UNCONN 0      0       127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=364,fd=18))
+udp   UNCONN 0      0      10.0.2.15%ens3:68         0.0.0.0:*    users:(("systemd-network",pid=587,fd=30))
+udp   UNCONN 0      0             0.0.0.0:5355       0.0.0.0:*    users:(("systemd-resolve",pid=364,fd=11))
+udp   UNCONN 0      0                [::]:5355          [::]:*    users:(("systemd-resolve",pid=364,fd=13))
+tcp   LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=364,fd=19))
+tcp   LISTEN 0      4096       127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=364,fd=21))
+tcp   LISTEN 0      4096          0.0.0.0:5355       0.0.0.0:*    users:(("systemd-resolve",pid=364,fd=12))
+tcp   LISTEN 0      128         127.0.0.1:22222      0.0.0.0:*    users:(("sshd",pid=950,fd=6))            
+tcp   LISTEN 0      128           0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=692,fd=6))            
+tcp   LISTEN 0      4096             [::]:5355          [::]:*    users:(("systemd-resolve",pid=364,fd=14))
+tcp   LISTEN 0      128              [::]:22            [::]:*    users:(("sshd",pid=692,fd=7))            
+Отдельная проверка доступа к тестовому SSH:
+$ ssh -F /opt/course-lab/ssh-private.YUsYQDKW/client/.ssh/config local-lab id\ -un
+ssh-user
+
+LAB_SCREEN_NETWORK_CHECKS_READY
+
+NETWORK_SSH_PASS
+
+LAB_DONE 0
+== END network initial run ==

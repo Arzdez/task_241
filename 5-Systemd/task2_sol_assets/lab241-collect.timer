@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Lab 241 collector every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+AccuracySec=1s
+Unit=lab241-collect.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,219 @@
++ useradd --create-home --shell /usr/sbin/nologin lab241collector
++ install -d /usr/local/libexec
++ install -m 755 collect.sh /usr/local/libexec/lab241-collect
++ sed '/^User=/d' lab241-collect.service
++ systemctl daemon-reload
++ systemctl start lab241-collect.service
++ journalctl -b -u lab241-collect.service -n 6 --no-pager
+Dec 03 13:17:33 lab-system systemd[1]: Starting lab241-collect.service - Lab 241 system facts in the service user's home...
+Dec 03 13:17:33 lab-system lab241-collect[2240]: uid=0 user=root home=/root pid=2240
+Dec 03 13:17:37 lab-system systemd[1]: lab241-collect.service: Deactivated successfully.
+Dec 03 13:17:37 lab-system systemd[1]: Finished lab241-collect.service - Lab 241 system facts in the service user's home.
++ install -m 644 lab241-collect.service lab241-collect.timer /etc/systemd/system/
++ systemctl daemon-reload
++ systemctl start --no-block lab241-collect.service
++ for i in {1..30}
+++ systemctl show lab241-collect.service -p MainPID --value
++ pid=2296
++ [[ 2296 =~ ^[1-9][0-9]*$ ]]
++ break
++ [[ 2296 =~ ^[1-9][0-9]*$ ]]
++ ps -p 2296 -o user:24,pid,comm,args
+USER                         PID COMMAND         COMMAND
+lab241collector             2296 bash            bash /usr/local/libexec/lab241-collect
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ activating != activating ]]
++ sleep .1
++ for i in {1..75}
+++ systemctl show lab241-collect.service -p ActiveState --value
++ [[ inactive != activating ]]
++ break
++ systemctl show lab241-collect.service -p User -p WorkingDirectory -p Result
+Result=success
+WorkingDirectory=/
+User=lab241collector
+++ cut -d: -f6
+++ getent passwd lab241collector
++ home=/home/lab241collector
++ for n in 1 2 3 4
++ ls -l /home/lab241collector/lab241-systemd/1
+-rw------- 1 lab241collector lab241collector 26 Dec  3 13:17 /home/lab241collector/lab241-systemd/1
++ cat /home/lab241collector/lab241-systemd/1
+2026-12-03T13:17:40+00:00
++ for n in 1 2 3 4
++ ls -l /home/lab241collector/lab241-systemd/2
+-rw------- 1 lab241collector lab241collector 27 Dec  3 13:17 /home/lab241collector/lab241-systemd/2
++ cat /home/lab241collector/lab241-systemd/2
+6.12.118+deb13-cloud-amd64
++ for n in 1 2 3 4
++ ls -l /home/lab241collector/lab241-systemd/3
+-rw------- 1 lab241collector lab241collector 11 Dec  3 13:17 /home/lab241collector/lab241-systemd/3
++ cat /home/lab241collector/lab241-systemd/3
+lab-system
++ for n in 1 2 3 4
++ ls -l /home/lab241collector/lab241-systemd/4
+-rw------- 1 lab241collector lab241collector 437 Dec  3 13:17 /home/lab241collector/lab241-systemd/4
++ cat /home/lab241collector/lab241-systemd/4
+total 24
+drwx------ 3 lab241collector lab241collector 4096 Dec  3 13:17 .
+drwxr-xr-x 4 root            root            4096 Dec  3 13:17 ..
+-rw-r--r-- 1 lab241collector lab241collector  220 Jul 12 16:58 .bash_logout
+-rw-r--r-- 1 lab241collector lab241collector 3526 Jul 12 16:58 .bashrc
+-rw-r--r-- 1 lab241collector lab241collector  807 Jul 12 16:58 .profile
+drwx------ 3 lab241collector lab241collector 4096 Dec  3 13:17 lab241-systemd
++ systemctl enable --now lab241-collect.timer
+Created symlink '/etc/systemd/system/timers.target.wants/lab241-collect.timer' -> '/etc/systemd/system/lab241-collect.timer'.
++ systemctl is-active lab241-collect.timer
+active
++ systemctl is-enabled lab241-collect.timer
+enabled
++ systemctl show lab241-collect.timer -p Triggers -p NextElapseUSecRealtime -p TimersCalendar
+TimersCalendar={ OnCalendar=*-*-* *:00/5:00 ; next_elapse=Thu 2026-12-03 13:20:00 UTC }
+NextElapseUSecRealtime=Thu 2026-12-03 13:20:00 UTC
+Triggers=lab241-collect.service
++ systemctl list-timers lab241-collect.timer --all --no-pager
+NEXT                            LEFT LAST PASSED UNIT                 ACTIVATES
+Thu 2026-12-03 13:20:00 UTC 2min 11s -         - lab241-collect.timer lab241-collect.service
+
+1 timers listed.
++ systemd-analyze calendar --iterations=3 '*-*-* *:00/5:00'
+Normalized form: *-*-* *:00/5:00
+    Next elapse: Thu 2026-12-03 13:20:00 UTC
+       From now: 2min 11s left
+   Iteration #2: Thu 2026-12-03 13:25:00 UTC
+       From now: 7min left
+   Iteration #3: Thu 2026-12-03 13:30:00 UTC
+       From now: 12min left
++ systemctl stop lab241-collect.timer
++ runuser -u lab241collector -- touch /home/lab241collector/lab241-systemd/fail
++ systemctl start lab241-collect.service
+Job for lab241-collect.service failed because the control process exited with error code.
+See "systemctl status lab241-collect.service" and "journalctl -xeu lab241-collect.service" for details.
+++ systemctl is-active lab241-collect.service
+++ :
++ [[ failed == failed ]]
++ systemctl status lab241-collect.service --no-pager
+x lab241-collect.service - Lab 241 system facts in the service user's home
+     Loaded: loaded (/etc/systemd/system/lab241-collect.service; static)
+     Active: failed (Result: exit-code) since Thu 2026-12-03 13:17:48 UTC; 216ms ago
+ Invocation: 61a99196a58c404792a5605b220b9e20
+TriggeredBy: * lab241-collect.timer
+    Process: 2409 ExecStart=/usr/local/libexec/lab241-collect (code=exited, status=42)
+   Main PID: 2409 (code=exited, status=42)
+   Mem peak: 1.6M
+        CPU: 158ms
+
+Dec 03 13:17:48 lab-system systemd[1]: Starting lab241-collect.service - Lab 241 system facts in the service user's home...
+Dec 03 13:17:48 lab-system lab241-collect[2409]: Intentional lab failure: fail marker exists
+Dec 03 13:17:48 lab-system systemd[1]: lab241-collect.service: Main process exited, code=exited, status=42/n/a
+Dec 03 13:17:48 lab-system systemd[1]: lab241-collect.service: Failed with result 'exit-code'.
+Dec 03 13:17:48 lab-system systemd[1]: Failed to start lab241-collect.service - Lab 241 system facts in the service user's home.
++ :
++ journalctl -b -u lab241-collect.service -n 14 --no-pager
+Dec 03 13:17:33 lab-system systemd[1]: Starting lab241-collect.service - Lab 241 system facts in the service user's home...
+Dec 03 13:17:33 lab-system lab241-collect[2240]: uid=0 user=root home=/root pid=2240
+Dec 03 13:17:37 lab-system systemd[1]: lab241-collect.service: Deactivated successfully.
+Dec 03 13:17:37 lab-system systemd[1]: Finished lab241-collect.service - Lab 241 system facts in the service user's home.
+Dec 03 13:17:40 lab-system systemd[1]: Starting lab241-collect.service - Lab 241 system facts in the service user's home...
+Dec 03 13:17:40 lab-system lab241-collect[2296]: uid=1001 user=lab241collector home=/home/lab241collector pid=2296
+Dec 03 13:17:44 lab-system systemd[1]: lab241-collect.service: Deactivated successfully.
+Dec 03 13:17:44 lab-system systemd[1]: Finished lab241-collect.service - Lab 241 system facts in the service user's home.
+Dec 03 13:17:48 lab-system systemd[1]: Starting lab241-collect.service - Lab 241 system facts in the service user's home...
+Dec 03 13:17:48 lab-system lab241-collect[2409]: Intentional lab failure: fail marker exists
+Dec 03 13:17:48 lab-system systemd[1]: lab241-collect.service: Main process exited, code=exited, status=42/n/a
+Dec 03 13:17:48 lab-system systemd[1]: lab241-collect.service: Failed with result 'exit-code'.
+Dec 03 13:17:48 lab-system systemd[1]: Failed to start lab241-collect.service - Lab 241 system facts in the service user's home.
++ rm -- /home/lab241collector/lab241-systemd/fail
++ systemctl reset-failed lab241-collect.service
++ systemctl start lab241-collect.service
+++ systemctl show lab241-collect.service -p Result --value
++ [[ success == success ]]
++ systemctl show lab241-collect.service -p ActiveState -p Result
+Result=success
+ActiveState=inactive
++ journalctl -b -u lab241-collect.service -n 8 --no-pager
+Dec 03 13:17:48 lab-system lab241-collect[2409]: Intentional lab failure: fail marker exists
+Dec 03 13:17:48 lab-system systemd[1]: lab241-collect.service: Main process exited, code=exited, status=42/n/a
+Dec 03 13:17:48 lab-system systemd[1]: lab241-collect.service: Failed with result 'exit-code'.
+Dec 03 13:17:48 lab-system systemd[1]: Failed to start lab241-collect.service - Lab 241 system facts in the service user's home.
+Dec 03 13:17:49 lab-system systemd[1]: Starting lab241-collect.service - Lab 241 system facts in the service user's home...
+Dec 03 13:17:49 lab-system lab241-collect[2423]: uid=1001 user=lab241collector home=/home/lab241collector pid=2423
+Dec 03 13:17:53 lab-system systemd[1]: lab241-collect.service: Deactivated successfully.
+Dec 03 13:17:53 lab-system systemd[1]: Finished lab241-collect.service - Lab 241 system facts in the service user's home.
++ systemctl start lab241-collect.timer
++ printf '\nLAB PASS: service-timer\n'
+
+LAB PASS: service-timer

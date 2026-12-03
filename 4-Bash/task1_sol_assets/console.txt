@@ -1,0 +1,54 @@
++ bash -n /opt/course-lab/04-bash/file_lab.sh
++ code=0
++ bash /opt/course-lab/04-bash/file_lab.sh /tmp/tmp.Lr5AWcNcpA
+Готово. Лог: /tmp/tmp.Lr5AWcNcpA/file-lab-run/actions.log
++ printf 'exit=%s (valid argument)\n' 0
+exit=0 (valid argument)
++ test 0 = 0
++ printf 'outside data must stay\n'
+++ sha256sum /tmp/tmp.Lr5AWcNcpA/file-lab-run/actions.log /tmp/tmp.Lr5AWcNcpA/preserved.txt
++ before='03d584b5d43b6a071ca6ac810e71e8f79095711e50c34a7597e31572b29acc02  /tmp/tmp.Lr5AWcNcpA/file-lab-run/actions.log
+86b197023c57d53a7896d2f8b4216103de2fc5c45c1141fbb467036ffa79b349  /tmp/tmp.Lr5AWcNcpA/preserved.txt'
++ code=0
++ bash /opt/course-lab/04-bash/file_lab.sh /tmp/tmp.Lr5AWcNcpA
+mkdir: cannot create directory ‘/tmp/tmp.Lr5AWcNcpA/file-lab-run’: File exists
+Не перезаписываю существующий путь: /tmp/tmp.Lr5AWcNcpA/file-lab-run
++ code=73
++ printf 'exit=%s (repeat run)\n' 73
+exit=73 (repeat run)
++ test 73 = 73
+++ sha256sum /tmp/tmp.Lr5AWcNcpA/file-lab-run/actions.log /tmp/tmp.Lr5AWcNcpA/preserved.txt
++ after='03d584b5d43b6a071ca6ac810e71e8f79095711e50c34a7597e31572b29acc02  /tmp/tmp.Lr5AWcNcpA/file-lab-run/actions.log
+86b197023c57d53a7896d2f8b4216103de2fc5c45c1141fbb467036ffa79b349  /tmp/tmp.Lr5AWcNcpA/preserved.txt'
++ test '03d584b5d43b6a071ca6ac810e71e8f79095711e50c34a7597e31572b29acc02  /tmp/tmp.Lr5AWcNcpA/file-lab-run/actions.log
+86b197023c57d53a7896d2f8b4216103de2fc5c45c1141fbb467036ffa79b349  /tmp/tmp.Lr5AWcNcpA/preserved.txt' = '03d584b5d43b6a071ca6ac810e71e8f79095711e50c34a7597e31572b29acc02  /tmp/tmp.Lr5AWcNcpA/file-lab-run/actions.log
+86b197023c57d53a7896d2f8b4216103de2fc5c45c1141fbb467036ffa79b349  /tmp/tmp.Lr5AWcNcpA/preserved.txt'
++ printf 'Existing log and sentinel: SHA-256 unchanged\n'
+Existing log and sentinel: SHA-256 unchanged
++ code=0
++ bash /opt/course-lab/04-bash/file_lab.sh
+Использование: /opt/course-lab/04-bash/file_lab.sh РАБОЧИЙ_КАТАЛОГ
++ code=64
++ printf 'exit=%s (no argument)\n' 64
+exit=64 (no argument)
++ test 64 = 64
++ printf '%s\n' 'Log snippet:'
+Log snippet:
++ cat /tmp/tmp.Lr5AWcNcpA/file-lab-run/actions.log
+Start: isolated work directory created
+Create inbox/nested, archive and backup
+Write source.txt with sample numbers
+Move source, copy it and rename the copy
+diff: identical files
+Sort numerically in ascending and descending order
+/tmp/tmp.Lr5AWcNcpA/file-lab-run/backup/copy.txt
+Search: locate the copy
+Done
++ cat /tmp/tmp.Lr5AWcNcpA/file-lab-run/ascending.txt /tmp/tmp.Lr5AWcNcpA/file-lab-run/descending.txt
+2
+11
+30
+30
+11
+2
++ rm -rf -- /tmp/tmp.Lr5AWcNcpA

@@ -1,0 +1,203 @@
++ iptables -D INPUT -j COURSE_LAB9_IN 
++ iptables -F COURSE_LAB9_IN 
++ iptables -X COURSE_LAB9_IN 
+Removed '/etc/systemd/system/multi-user.target.wants/lab9-resume.service'.
+Removed '/etc/systemd/system/multi-user.target.wants/lab9-iptables-restore.service'.
++ /usr/sbin/sshd -t -f /var/lib/course-firewall/sshd_config 
++ dpkg-query -W firewalld 
+firewalld	2.3.1-1+deb13u1
++ systemctl start firewalld 
++ firewall-cmd --state 
+running
++ firewall-cmd --zone=public --change-interface=labfw0 
+success
++ firewall-cmd --get-active-zones 
+public (default)
+  interfaces: labfw0
++ firewall-cmd --zone=public --list-all 
+public (default, active)
+  target: default
+  ingress-priority: 0
+  egress-priority: 0
+  icmp-block-inversion: no
+  interfaces: labfw0
+  sources: 
+  services: dhcpv6-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+=== Standard SSH after ensuring service ssh is allowed ===
++ ip netns exec lab9client ssh -F /dev/null -p 22 -o BatchMode=yes -o ConnectTimeout=4 -o UserKnownHostsFile=/var/lib/course-firewall/known_hosts -o StrictHostKeyChecking=yes -i /var/lib/course-firewall/client_key lab9ssh@10.203.19.1 id\ -un 
+lab9ssh
++ testparm -s /run/lab8-samba/veth-smb.conf 
+Load smb config files from /run/lab8-samba/veth-smb.conf
+Loaded services file OK.
+Weak crypto is allowed by GnuTLS (e.g. NTLM as a compatibility fallback)
+
+WARNING: lock directory /run/lab8-samba should have permissions 0755 for browsing to work
+
+WARNING: state directory /run/lab8-samba should have permissions 0755 for browsing to work
+
+WARNING: cache directory /run/lab8-samba should have permissions 0755 for browsing to work
+
+Server role: ROLE_STANDALONE
+
+# Global parameters
+[global]
+	bind interfaces only = Yes
+	cache directory = /run/lab8-samba
+	interfaces = 127.0.0.1/8 labfw0
+	lock directory = /run/lab8-samba
+	log file = /run/lab8-samba/smbd.log
+	map to guest = Bad User
+	pid directory = /run/lab8-samba
+	private dir = /run/lab8-samba/private
+	server min protocol = SMB2
+	server role = standalone server
+	state directory = /run/lab8-samba
+	idmap config * : backend = tdb
+
+
+[public]
+	guest ok = Yes
+	path = /srv/lab8-samba/public
+
+
+[private]
+	path = /srv/lab8-samba/private
+	read only = No
+	valid users = labteacher
+
+
+[group]
+	path = /srv/lab8-samba/group
+	read only = No
+	valid users = @lab8write
+
+
+[school]
+	path = /srv/lab8-samba/school
+	valid users = @teachers @students
+	write list = @teachers
++ ip netns exec lab9client python3 -c $'import socket,sys\nwith socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=2):\n print("TCP connected:",sys.argv[1],sys.argv[2])' 10.203.19.1 445 
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    with socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=2):
+         ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/socket.py", line 864, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.13/socket.py", line 849, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+OSError: [Errno 113] No route to host
++ firewall-cmd --zone=public --add-service=samba 
+success
++ ip netns exec lab9client smbclient //10.203.19.1/public -N -U LAB8-GUEST -c ls 
+  .                                   D        0  Thu Dec  3 13:25:47 2026
+  ..                                  D        0  Thu Dec  3 13:25:47 2026
+  notice.txt                          N       16  Thu Dec  3 13:25:47 2026
+
+		7017040 blocks of size 1024. 5978364 blocks available
++ firewall-cmd --zone=public --add-port=18090/tcp 
+success
++ firewall-cmd --zone=public --query-port=18090/tcp 
+yes
++ firewall-cmd --zone=public --list-ports 
+18090/tcp
++ firewall-cmd --zone=public --remove-port=18090/tcp 
+success
+no
++ firewall-cmd --permanent --zone=public --change-interface=labfw0 
+success
++ firewall-cmd --permanent --zone=public --add-service=ssh 
+Warning: ALREADY_ENABLED: ssh
+success
++ firewall-cmd --permanent --zone=public --add-service=samba 
+success
+=== runtime before applying persistent configuration ===
++ firewall-cmd --zone=public --list-all 
+public (default, active)
+  target: default
+  ingress-priority: 0
+  egress-priority: 0
+  icmp-block-inversion: no
+  interfaces: labfw0
+  sources: 
+  services: dhcpv6-client samba ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+=== persistent before reload ===
++ firewall-cmd --permanent --zone=public --list-all 
+public (default)
+  target: default
+  ingress-priority: 0
+  egress-priority: 0
+  icmp-block-inversion: no
+  interfaces: labfw0
+  sources: 
+  services: dhcpv6-client samba ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
++ firewall-cmd --reload 
+success
+=== runtime after reload ===
++ firewall-cmd --zone=public --list-all 
+public (default, active)
+  target: default
+  ingress-priority: 0
+  egress-priority: 0
+  icmp-block-inversion: no
+  interfaces: labfw0
+  sources: 
+  services: dhcpv6-client samba ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
++ firewall-cmd --zone=public --query-service=ssh 
+yes
++ firewall-cmd --zone=public --query-service=samba 
+yes
++ firewall-cmd --get-zone-of-interface=labfw0 
+public
++ ip netns exec lab9client ssh -F /dev/null -p 22 -o BatchMode=yes -o ConnectTimeout=4 -o UserKnownHostsFile=/var/lib/course-firewall/known_hosts -o StrictHostKeyChecking=yes -i /var/lib/course-firewall/client_key lab9ssh@10.203.19.1 id\ -un 
+lab9ssh
++ ip netns exec lab9client smbclient //10.203.19.1/public -N -U LAB8-GUEST -c ls 
+  .                                   D        0  Thu Dec  3 13:25:47 2026
+  ..                                  D        0  Thu Dec  3 13:25:47 2026
+  notice.txt                          N       16  Thu Dec  3 13:25:47 2026
+
+		7017040 blocks of size 1024. 5978348 blocks available
+=== backend ===
++ nft list tables 
+table ip filter
+table inet firewalld
+backend=nftables (runtime table inet firewalld)
+PASS: firewalld runtime, reload, SSH and SMB verified
+
+LAB_SCREEN_FIREWALLD_RELOAD_READY
+
+LAB_SCREEN_FIREWALLD_BACKEND_READY
+
+LAB_DONE 0
