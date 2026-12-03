@@ -32,3 +32,121 @@
 - пример намеренно созданной ошибки;
 - вывод, по которому была определена причина состояния `failed`;
 - подтверждение успешной работы после исправления.
+
+# Пишем юниты
+
+## 1. Создание скрипта
+
+Для создания скрипта использовалась команда:
+
+```bash
+nano system_info.sh
+```
+
+Скрипт создаёт каталог `system_info` и четыре файла:
+
+- `1` — текущая дата;
+- `2` — версия ядра Linux;
+- `3` — имя компьютера;
+- `4` — список файлов домашнего каталога пользователя.
+
+Перед созданием каталога и файлов проверяется их существование.
+При повторном запуске содержимое файлов обновляется.
+
+Предоставим скрипту права на выполнение:
+
+```bash
+chmod +x system_info.sh
+```
+
+Запустим скрипт:
+
+```bash
+./system_info.sh
+```
+
+Проверим результат:
+
+```bash
+ls -l system_info
+cat system_info/{1,2,3,4}
+```
+
+<img width="604" height="675" alt="image" src="https://github.com/user-attachments/assets/48292d95-3703-409e-afb9-2c453a016232" />
+
+В результате выполнения скрипта был создан каталог
+`system_info` с четырьмя файлами.
+
+Все файлы содержат необходимые данные.
+В терминале появилось сообщение «Данные успешно записаны»,
+что подтверждает успешное выполнение скрипта.
+
+## 2. Создание systemd service
+
+Скопируем созданный скрипт в системный каталог:
+
+```bash
+sudo install -m 755 system_info.sh /usr/local/bin/system_info.sh
+```
+
+Создадим файл service unit:
+
+```bash
+sudo nano /etc/systemd/system/system-info.service
+```
+
+Содержимое service unit:
+
+```ini
+[Unit]
+Description=System information collection
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root
+Environment=HOME=/root
+ExecStart=/usr/local/bin/system_info.sh
+```
+
+Назначение параметров:
+
+- `Description` — описание сервиса.
+- `Type=oneshot` — однократное выполнение скрипта.
+- `WorkingDirectory` — рабочий каталог.
+- `Environment` — установка переменной окружения.
+- `ExecStart` — путь к запускаемому скрипту.
+
+Обновим конфигурацию systemd:
+
+```bash
+sudo systemctl daemon-reload
+```
+
+Запустим сервис:
+
+```bash
+sudo systemctl start system-info.service
+```
+
+Проверим его состояние:
+
+```bash
+systemctl status system-info.service --no-pager
+```
+
+Сервис успешно выполнил скрипт.
+
+Проверим наличие созданных файлов:
+
+```bash
+sudo ls -l /root/system_info
+```
+<img width="728" height="477" alt="image" src="https://github.com/user-attachments/assets/88ab6f28-bdcc-4f69-a75a-67ac182de62d" />
+
+В результате были созданы четыре файла: `1`, `2`, `3`, `4`.
+
+Состояние `inactive (dead)` является нормальным для сервиса
+типа `oneshot` после успешного завершения работы.
+
+Таким образом, созданный systemd service успешно запускает
+скрипт и выполняет запись данных в файлы.
