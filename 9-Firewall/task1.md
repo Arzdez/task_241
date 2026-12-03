@@ -75,6 +75,7 @@ sudo iptables -S
 -P FORWARD ACCEPT
 -P OUTPUT ACCEPT
 ```
+<img width="484" height="305" alt="image" src="https://github.com/user-attachments/assets/f5627f7b-5c88-4351-8a25-dc1f415a3c55" />
 
 Основные цепочки:
 
