@@ -249,7 +249,6 @@ smb://192.168.64.2
 подключение работает, однако подключение с macOS
 не удалось. Сервис Samba не разрешён в зоне `public`.
 
-<img width="399" height="355" alt="image" src="https://github.com/user-attachments/assets/2fec583e-7070-45f9-857e-deb7c8d4e613" />
 
 ## 8. Разрешение Samba в firewalld
 
