@@ -311,8 +311,139 @@ smb://192.168.64.2
 
 <img width="399" height="355" alt="image" src="https://github.com/user-attachments/assets/2fec583e-7070-45f9-857e-deb7c8d4e613" />
 
+<img width="768" height="407" alt="image" src="https://github.com/user-attachments/assets/763fdda8-0f3d-4e84-a4c1-a739f79c0cd2" />
+
+
 **Результат:** сервис Samba разрешён в зоне `public`.
 Подключение к сетевому ресурсу успешно установлено,
 файл `test.txt` доступен.
 
+## 9. Добавление и удаление тестового TCP-порта
 
+Для добавления тестового порта 8080 по протоколу TCP
+выполнена команда:
+
+```bash
+sudo firewall-cmd --zone=public --add-port=8080/tcp
+```
+
+Проверено наличие порта в конфигурации:
+
+```bash
+sudo firewall-cmd --zone=public --list-ports
+```
+
+Выполнено удаление тестового порта:
+
+```bash
+sudo firewall-cmd --zone=public --remove-port=8080/tcp
+```
+
+Повторно проверен список разрешённых портов:
+
+```bash
+sudo firewall-cmd --zone=public --list-ports
+```
+
+<img width="731" height="195" alt="image" src="https://github.com/user-attachments/assets/97dd9122-a4a8-4766-92ad-ea7a000ad5b5" />
+
+
+**Результат:** тестовый порт 8080/tcp успешно добавлен
+и удалён. После удаления список отдельно разрешённых
+портов пуст.
+
+## 10. Сохранение постоянной конфигурации
+
+Просмотрена текущая конфигурация (runtime):
+
+```bash
+sudo firewall-cmd --zone=public --list-all
+```
+<img width="729" height="315" alt="image" src="https://github.com/user-attachments/assets/31ea97f0-a4f7-4af6-b953-67dd0801fca5" />
+
+Просмотрена постоянная конфигурация (permanent):
+
+```bash
+sudo firewall-cmd --permanent --zone=public --list-all
+```
+
+<img width="718" height="334" alt="image" src="https://github.com/user-attachments/assets/805b254b-ccac-4d69-96bd-0cc48e573d77" />
+
+
+Для переноса текущей конфигурации в постоянную
+выполнена команда:
+
+```bash
+sudo firewall-cmd --runtime-to-permanent
+```
+
+Проверена постоянная конфигурация после сохранения:
+
+```bash
+sudo firewall-cmd --permanent --zone=public --list-all
+```
+
+<img width="730" height="384" alt="image" src="https://github.com/user-attachments/assets/216423cf-dfdf-410c-9bff-b84e790695df" />
+
+
+**Результат:** изменения успешно сохранены.
+В постоянной конфигурации разрешены сервисы
+`dhcpv6-client`, `samba` и `ssh`.
+Тестовый TCP-порт отсутствует.
+
+## 11. Перезагрузка firewalld и проверка сохранения конфигурации
+
+Выполнена перезагрузка конфигурации firewalld:
+
+```bash
+sudo firewall-cmd --reload
+```
+
+Проверена конфигурация зоны `public` после перезагрузки:
+
+```bash
+sudo firewall-cmd --zone=public --list-all
+```
+
+Проверено состояние firewalld:
+
+```bash
+sudo firewall-cmd --state
+```
+
+<img width="680" height="394" alt="image" src="https://github.com/user-attachments/assets/b5faa1d1-2e05-4c0d-a855-e06ff00042e1" />
+
+
+**Результат:** после перезагрузки конфигурации
+сервисы `dhcpv6-client`, `samba` и `ssh` остались
+разрешёнными. Firewalld продолжает работать.
+Сохранение постоянной конфигурации подтверждено.
+
+## 12. Определение backend firewalld
+
+Для определения используемого backend выполнена
+проверка конфигурационного файла firewalld:
+
+```bash
+sudo grep '^FirewallBackend=' /etc/firewalld/firewalld.conf
+```
+
+Для просмотра таблиц nftables выполнена команда:
+
+```bash
+sudo nft list tables
+```
+
+<img width="726" height="144" alt="image" src="https://github.com/user-attachments/assets/297d6c43-e0ea-4728-93fb-0ade037e7712" />
+
+**Результат:** firewalld использует backend `nftables`.
+Это подтверждается параметром `FirewallBackend=nftables`
+и наличием таблицы `inet firewalld`.
+
+## Вывод
+
+Firewalld позволяет управлять сетевым доступом
+с помощью зон, сервисов и портов.
+Поддерживает временную и постоянную конфигурации,
+а также использует nftables для фильтрации
+сетевого трафика.
