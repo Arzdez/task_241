@@ -93,20 +93,7 @@ systemctl status ssh.service --no-pager
 
 <img width="1046" height="418" alt="image" src="https://github.com/user-attachments/assets/195be052-e601-4779-ac52-5bdeb797fe22" />
 
-## 4. Конфигурационный файл SSH-сервера
 
-Основным конфигурационным файлом SSH-сервера является
-`/etc/ssh/sshd_config`.
-
-Для проверки его наличия выполним команду:
-
-```bash
-ls -l /etc/ssh/sshd_config
-```
-
-В данном файле задаются порт подключения, параметры
-аутентификации, разрешение входа пользователя root
-и ограничения доступа пользователей.
 
 ## 4. Конфигурационный файл SSH-сервера
 
@@ -123,27 +110,293 @@ ls -l /etc/ssh/sshd_config
 В результате подтверждено наличие файла и установлено,
 что его владельцем является root.
 
+## 5. Подключитесь по SSH к предоставленному серверу
+
+Для подключения к учебному серверу через промежуточный SSH-сервер использовалась команда:
+
+```bash
+ssh -J student32@ternar.io:8053 student@192.168.6.132
+```
+
+Также для подключения используется настроенный псевдоним:
+
+```bash
+ssh lab
+```
+<img width="410" height="95" alt="image" src="https://github.com/user-attachments/assets/8a3ffaaf-ba87-4f06-9fb0-0fc5a4d47809" />
+
+Для проверки подключения выполнены команды:
+
+```bash
+whoami
+hostname
+```
+<img width="232" height="85" alt="image" src="https://github.com/user-attachments/assets/56d53e39-9882-44d7-8523-401b0c42fa83" />
+
+## 6. Временно разрешить подключение пользователем root
+
+Для временного разрешения входа пользователя root был изменён конфигурационный файл SSH-сервера:
+
+`/etc/openssh/sshd_config`
+
+Установлено значение:
+
+```ssh-config
+PermitRootLogin yes
+```
+
+Для установки пароля пользователя root выполнена команда:
+
+```bash
+sudo passwd root
+```
+
+Для проверки конфигурации и применения изменений:
+
+```bash
+sudo sshd -t
+sudo systemctl reload sshd
+```
+
+Для проверки подключения под пользователем root выполнена команда:
+
+```bash
+ssh root@127.0.0.1
+```
+<img width="705" height="196" alt="image" src="https://github.com/user-attachments/assets/c17de935-e99e-4e30-b3d9-1fbadd955304" />
+
+Подключение под пользователем root успешно выполнено.
+
+После проверки выполнен выход из сеанса root:
+
+```bash
+exit
+```
+
+Для восстановления исходной конфигурации использована резервная копия:
+
+```bash
+sudo cp /etc/openssh/sshd_config.bak /etc/openssh/sshd_config
+```
+
+Для проверки и применения восстановленной конфигурации:
+
+```bash
+sudo sshd -t && sudo systemctl reload sshd
+```
+
+Для блокировки временно установленного пароля root:
+
+```bash
+sudo passwd -l root
+```
+<img width="667" height="84" alt="image" src="https://github.com/user-attachments/assets/55f91d9b-3d04-4ba1-9209-1b9d053faabd" />
+
+Для проверки безопасных настроек выполнены команды:
+
+```bash
+sudo sshd -T | grep permitrootlogin
+sudo passwd -S root
+sudo systemctl is-active sshd
+```
+<img width="479" height="117" alt="image" src="https://github.com/user-attachments/assets/a62124ab-1cf4-4287-9821-0900bd287b44" />
+
+Постоянный вход под пользователем root нежелателен, поскольку root обладает полными правами доступа к системе. В случае компрометации пароля злоумышленник получает полный контроль над сервером. Безопаснее подключаться под обычным пользователем и использовать sudo для выполнения административных команд.
+
+**Результат:** подключение под пользователем root успешно продемонстрировано, исходное безопасное значение PermitRootLogin without-password восстановлено, временный пароль заблокирован. Служба SSH находится в активном состоянии.
+
+## 7. Измените допустимое количество ошибок аутентификации до разрыва соединения и покажите действующую настройку
+
+Для проверки исходного значения параметра MaxAuthTries выполнена команда:
+
+```bash
+sudo sshd -T | grep maxauthtries
+```
+
+Изначально допустимое количество попыток аутентификации составляло 6.
+<img width="450" height="45" alt="image" src="https://github.com/user-attachments/assets/8553d62f-71cc-453d-a48c-201a9bad19a4" />
+
+Для изменения параметра использовалась команда:
+
+```bash
+sudo sed -i 's/^#MaxAuthTries 6$/MaxAuthTries 3/' /etc/openssh/sshd_config
+```
+
+В конфигурационном файле установлено значение:
+
+```ssh-config
+MaxAuthTries 3
+```
+
+Для проверки конфигурации и применения изменений выполнена команда:
+
+```bash
+sudo sshd -t && sudo systemctl reload sshd
+```
+<img width="718" height="46" alt="image" src="https://github.com/user-attachments/assets/9aacc44a-cbbf-4993-8bed-6d42f6fcbf47" />
+
+Для проверки действующей настройки:
+
+```bash
+sudo sshd -T | grep maxauthtries
+```
+
+
+**Результат:** максимальное количество попыток аутентификации в рамках одного SSH-соединения уменьшено с 6 до 3. Это позволяет ограничить количество попыток подбора пароля в одном соединении.
+
+
+## 8. Создайте пользователя ssh-user и подключитесь им к серверу
+
+Для создания нового пользователя выполнена команда:
+
+```bash
+sudo useradd -m -s /bin/bash ssh-user
+```
+
+Для установки пароля пользователя:
+
+```bash
+sudo passwd ssh-user
+```
+<img width="553" height="359" alt="image" src="https://github.com/user-attachments/assets/9ebbe720-0b84-48b8-b333-43cc568dbebf" />
+
+Для проверки создания пользователя:
+
+```bash
+id ssh-user
+```
+<img width="467" height="45" alt="image" src="https://github.com/user-attachments/assets/f18babf3-e6b6-4fe0-8120-f205593b5bba" />
+
+Для подключения к серверу от имени созданного пользователя выполнена команда:
+
+```bash
+ssh ssh-user@127.0.0.1
+```
+
+Для проверки имени текущего пользователя и имени сервера выполнены команды:
+
+```bash
+whoami
+hostname
+```
+<img width="398" height="101" alt="image" src="https://github.com/user-attachments/assets/b3537667-e4ea-4fbd-aebf-26517de50784" />
+
+**Результат:** пользователь ssh-user успешно создан. Подключение к серверу student-32 по SSH от имени нового пользователя выполнено успешно.
+
+## 9. Ограничьте ssh-user возможность подключения к серверу
+
+Для проверки существующих ограничений выполнена команда:
+
+```bash
+sudo grep -nE '^[[:space:]]*(DenyUsers|AllowUsers|Match)' /etc/openssh/sshd_config
+```
+<img width="707" height="44" alt="image" src="https://github.com/user-attachments/assets/587775c1-afbe-44a7-9d60-ea6c0f658465" />
+
+Для запрета подключения пользователя ssh-user выполнена команда:
+
+```bash
+sudo sed -i '1i DenyUsers ssh-user' /etc/openssh/sshd_config
+```
+
+В конфигурационный файл добавлена строка:
+
+```ssh-config
+DenyUsers ssh-user
+```
+
+Для проверки конфигурации и применения изменений выполнена команда:
+
+```bash
+sudo sshd -t && sudo systemctl reload sshd
+```
+<img width="672" height="45" alt="image" src="https://github.com/user-attachments/assets/1a26ad5d-9792-4397-8110-c6e4163644b3" />
+
+Для проверки действующей настройки:
+
+```bash
+sudo sshd -T | grep denyusers
+```
+<img width="493" height="56" alt="image" src="https://github.com/user-attachments/assets/352d25fc-0c5b-490f-b726-4ee9a23a61e6" />
+
+**Результат:** в конфигурации SSH-сервера установлен запрет на подключение пользователя ssh-user.
+
+## 10. Показать и объяснить, как именно был ограничен вход
+
+Для ограничения входа использовался параметр:
+
+```ssh-config
+DenyUsers ssh-user
+```
+
+Для проверки установленного ограничения выполнена команда:
+
+```bash
+sudo grep -n '^DenyUsers' /etc/openssh/sshd_config
+```
+<img width="571" height="61" alt="image" src="https://github.com/user-attachments/assets/46bc4c69-1499-49a3-b573-3f30996ee2bc" />
+
+Параметр DenyUsers в конфигурационном файле `/etc/openssh/sshd_config` определяет пользователей, которым запрещено подключение по SSH.
+
+При этом учётная запись пользователя сохраняется в операционной системе. Ограничивается только возможность подключения по SSH.
 
 ## 11. Что хранится в файле known_hosts?
 
-В файле `~/.ssh/known_hosts` хранятся открытые ключи SSH-серверов, к которым пользователь ранее подключался.
+В файле `~/.ssh/known_hosts` хранятся открытые ключи SSH-серверов, известных SSH-клиенту.
 
 Для просмотра содержимого файла выполнена команда:
 
 ```bash
 cat ~/.ssh/known_hosts
 ```
-<img width="732" height="682" alt="image" src="https://github.com/user-attachments/assets/7d5083c4-dda9-469e-ae84-cdee92e10e56" />
+<img width="718" height="448" alt="image" src="https://github.com/user-attachments/assets/5352dfe6-124c-4e41-b040-66fd0fad2948" />
 
-Файл используется для проверки подлинности сервера и защиты от его подмены.
+Файл known_hosts используется для проверки подлинности SSH-серверов при последующих подключениях и защиты от подмены сервера.
 
-## 12. Поиск ключа хоста используемого сервера
+## 12. Найдите ключ хоста вашего сервера в known_hosts
 
-Для поиска ключей учебного сервера выполнена команда:
+Для поиска открытых ключей учебного сервера в файле `~/.ssh/known_hosts` выполнена команда:
 
 ```bash
 ssh-keygen -F 192.168.6.132
 ```
-<img width="669" height="309" alt="image" src="https://github.com/user-attachments/assets/d00509ad-44fb-46b3-bad9-9858a03fe332" />
+<img width="720" height="229" alt="image" src="https://github.com/user-attachments/assets/8697cab8-af23-44f6-b90b-7e2c43905a19" />
 
-В результате найдены три открытых ключа сервера: ED25519, RSA и ECDSA.
+Параметр `-F` позволяет найти записи, относящиеся к указанному адресу SSH-сервера.
+
+Найденные ключи используются для проверки подлинности сервера при последующих подключениях.
+
+
+## 13. Проверьте конфигурацию sshd на ошибки до перезапуска службы
+
+Для проверки конфигурации SSH-сервера выполнена команда:
+
+```bash
+sudo sshd -t
+```
+
+Для проверки кода завершения команды:
+
+```bash
+echo $?
+```
+<img width="363" height="60" alt="image" src="https://github.com/user-attachments/assets/ebaa13b5-5ac8-40a9-afa0-ae44c6f83875" />
+
+Код завершения 0 подтверждает отсутствие ошибок конфигурации.
+
+Для применения настроек после успешной проверки выполнена команда:
+
+```bash
+sudo sshd -t && sudo systemctl reload sshd
+```
+
+Для проверки состояния службы:
+
+```bash
+sudo systemctl is-active sshd
+```
+<img width="489" height="74" alt="image" src="https://github.com/user-attachments/assets/e2bb3992-f6b5-4ab2-8221-611d52d1e9e4" />
+
+Проверка конфигурации перед применением изменений позволяет избежать нарушения работы SSH-сервера и потери удалённого доступа.
+
+**Результат:** ошибок в конфигурации SSH-сервера не обнаружено, настройки успешно применены, служба находится в активном состоянии.
+
