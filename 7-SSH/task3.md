@@ -22,3 +22,194 @@
 - подтверждение успешного входа по ключу;
 - подтверждение отказа при попытке парольной аутентификации;
 - краткое пояснение, почему приватный ключ нельзя передавать другим пользователям.
+
+# Ключи
+## 1. Что такое SSH-ключи и зачем они нужны?
+
+SSH-ключи — это пара криптографических ключей, предназначенных для безопасной аутентификации пользователя при подключении к удалённому серверу.
+
+Пара состоит из двух ключей:
+
+- Приватный ключ — хранится на компьютере пользователя.
+- Публичный ключ — размещается на удалённом сервере.
+
+Использование SSH-ключей позволяет подключаться к серверу без ввода пароля учётной записи и повышает безопасность удалённого доступа.
+
+Приватный ключ нельзя передавать другим пользователям, поскольку его обладатель может получить доступ к серверам от имени владельца ключа.
+
+## 2. Как создать пару ключей?
+
+Для создания пары SSH-ключей используется утилита `ssh-keygen`.
+
+Общий синтаксис команды:
+
+```bash
+ssh-keygen -t тип_ключа
+```
+
+Параметр `-t` определяет алгоритм генерации ключей.
+
+В результате выполнения команды создаются два файла: публичный и приватный ключи. По умолчанию они сохраняются в каталоге `~/.ssh`.
+
+## 3. Создайте пару публичный/приватный ключ ed25519. Где хранятся эти файлы?
+
+Для создания пары SSH-ключей использована команда:
+
+```bash
+ssh-keygen -t ed25519
+```
+<img width="721" height="142" alt="image" src="https://github.com/user-attachments/assets/49899e10-d2ff-4c2e-8380-507a4eba39fc" />
+
+Для проверки созданных файлов выполнена команда:
+
+```bash
+ls -l ~/.ssh/id_ed25519*
+```
+<img width="683" height="81" alt="image" src="https://github.com/user-attachments/assets/6bd08fb4-d7d2-4a41-8d53-b450d6839028" />
+
+Созданные ключи хранятся в каталоге `~/.ssh`:
+
+- `~/.ssh/id_ed25519` — приватный ключ;
+- `~/.ssh/id_ed25519.pub` — публичный ключ.
+
+Приватный ключ должен храниться только у владельца, а публичный ключ можно передавать на удалённые серверы для настройки аутентификации.
+
+## 4. Скопируйте публичный ключ на ваш сервер. В каком файле на сервере он будет храниться?
+
+Для копирования публичного ключа на удалённый сервер выполнена команда:
+
+```bash
+cat ~/.ssh/id_ed25519.pub | ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password lab 'umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys'
+```
+<img width="718" height="68" alt="image" src="https://github.com/user-attachments/assets/787c18c9-a7b2-4b45-bea0-458c6937c78c" />
+
+Для просмотра публичного ключа на сервере использована команда:
+
+```bash
+cat ~/.ssh/authorized_keys
+```
+<img width="715" height="85" alt="image" src="https://github.com/user-attachments/assets/959f0b4e-1adb-4d99-b90f-2901e1ac4b10" />
+
+Публичный ключ хранится на удалённом сервере в файле `~/.ssh/authorized_keys`.
+
+Приватный ключ остаётся на компьютере пользователя.
+
+
+## 5. Подключитесь к серверу. Запрашивается ли пароль учётной записи?
+
+Для подключения к учебному серверу выполнена команда:
+
+```bash
+ssh lab
+```
+
+Подключение к учебному серверу выполнено успешно с использованием SSH-ключа.
+
+Пароль учётной записи student не запрашивается.
+
+Пароль промежуточного сервера ternar.io по-прежнему запрашивается, поскольку аутентификация по ключу настроена только на учебном сервере.
+
+## 6. Проверьте права на каталог ~/.ssh и файл authorized_keys
+
+Для проверки прав доступа выполнены команды:
+
+```bash
+ls -ld ~/.ssh
+ls -l ~/.ssh/authorized_keys
+```
+<img width="597" height="72" alt="image" src="https://github.com/user-attachments/assets/339a76c4-dd25-4a1e-bb02-d32c0417f50e" />
+
+В результате проверки установлено:
+
+- Каталог ~/.ssh имеет права 700 (drwx------).
+- Файл authorized_keys имеет права 600 (-rw-------).
+- Владельцем каталога и файла является пользователь student.
+
+Права доступа изначально установлены корректно, поэтому их изменение не требуется.
+
+Такие права обеспечивают защиту от несанкционированного изменения списка разрешённых публичных ключей.
+<img width="597" height="72" alt="image" src="https://github.com/user-attachments/assets/339a76c4-dd25-4a1e-bb02-d32c0417f50e" />
+
+## 7. Запретите парольную SSH-аутентификацию для обычных пользователей, оставив вход по ключам
+
+Перед изменением конфигурации создана резервная копия:
+
+```bash
+sudo cp /etc/openssh/sshd_config /etc/openssh/sshd_config.keys.bak
+```
+
+Для проверки текущих параметров выполнена команда:
+
+```bash
+sudo sshd -T | grep -E 'passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication'
+```
+
+Для отключения парольной и интерактивной аутентификации выполнена команда:
+
+```bash
+sudo sed -i 's/PasswordAuthentication yes/PasswordAuthentication no/; s/KbdInteractiveAuthentication yes/KbdInteractiveAuthentication no/' /etc/openssh/sshd_config
+```
+
+Фрагмент изменённого конфигурационного файла:
+
+```text
+PasswordAuthentication no
+
+Match User student
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+```
+<img width="725" height="139" alt="image" src="https://github.com/user-attachments/assets/3dab7350-a18b-42f3-a384-2901191713a0" />
+
+Для проверки конфигурации и применения настроек выполнена команда:
+
+```bash
+sudo sshd -t && sudo systemctl reload sshd
+```
+<img width="500" height="32" alt="image" src="https://github.com/user-attachments/assets/1bb32a75-a1a7-48e8-bc8f-a4514bc2dfdb" />
+
+Для проверки итоговых параметров пользователя student:
+
+```bash
+sudo sshd -T -C user=student,host=localhost,addr=192.168.6.83 | grep -E 'passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication'
+```
+<img width="712" height="113" alt="image" src="https://github.com/user-attachments/assets/bd5f3899-2eb6-47f6-9b22-22863bc4c440" />
+
+В результате парольная и интерактивная аутентификация отключены, а аутентификация по SSH-ключам разрешена.
+
+## 8. Не закрывая текущую рабочую сессию, откройте вторую консоль и убедитесь, что вход по ключу работает
+
+Не закрывая текущую SSH-сессию, открыто второе окно терминала.
+
+Для проверки аутентификации по ключу выполнена команда:
+
+```bash
+ssh -o PreferredAuthentications=publickey -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 lab
+```
+
+Для проверки имени пользователя и имени сервера выполнены команды:
+
+```bash
+whoami
+hostname
+```
+
+<img width="792" height="158" alt="image" src="https://github.com/user-attachments/assets/f52432e2-1760-45a3-a038-5d23f7f50d78" />
+
+## 9. Проверьте, что парольная аутентификация действительно запрещена
+
+Для проверки запрета парольной аутентификации выполнена команда:
+
+```bash
+ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password lab
+```
+<img width="760" height="80" alt="image" src="https://github.com/user-attachments/assets/3ffc2b2a-16cb-4d48-a33d-a60707413e59" />
+
+Параметр PubkeyAuthentication=no отключает использование SSH-ключей на стороне клиента для текущего подключения.
+
+Параметр PreferredAuthentications=password указывает на использование парольной аутентификации.
+
+В результате сервер отказал в подключении, что подтверждает запрет парольной аутентификации.
+
+Подключение к учебному серверу по SSH-ключу остаётся доступным.
+
