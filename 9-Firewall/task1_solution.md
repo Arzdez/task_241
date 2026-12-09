@@ -1,0 +1,186 @@
+## 1. Установка `iptables`
+
+Установлен пакет `iptables`:
+
+```bash
+sudo apt-get install -y iptables
+```
+
+## 2. Исходные правила и политики цепочек
+
+Использованная команда:
+
+```bash
+sudo iptables -L -v -n
+```
+
+Полученный результат:
+
+```text
+Chain INPUT (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination
+
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination
+
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination
+```
+
+Изначально все цепочки (`INPUT`, `FORWARD`, `OUTPUT`) пусты, политики по умолчанию - `ACCEPT`.
+
+## 3. Проверка доступности перед изменением firewall
+
+Работы выполняются при активной SSH-сессии, правила применяются строго в порядке: сначала разрешить `lo`, `ESTABLISHED,RELATED` и `SSH`, затем перевести политику `INPUT` в `DROP`.
+
+## 4. Настройка правил `iptables`
+
+Использованные команды:
+
+```bash
+sudo iptables -F INPUT
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT
+sudo iptables -A INPUT -p icmp --icmp-type echo-request -j ACCEPT
+sudo iptables -P INPUT DROP
+sudo iptables -L INPUT -v -n --line-numbers
+```
+
+Полученный результат:
+
+```text
+Chain INPUT (policy DROP 3 packets, 96 bytes)
+num   pkts bytes target     prot opt in     out     source               destination
+1        0     0 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0
+2      428 36568 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+3        0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22
+4        0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+```
+
+Настроенные правила:
+
+loopback-трафик: `-A INPUT -i lo -j ACCEPT`
+
+установленные и связанные соединения: `-A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT`
+
+входящий SSH: `-A INPUT -p tcp --dport 22 -j ACCEPT`
+
+входящий ICMP echo-request (ping): `-A INPUT -p icmp --icmp-type echo-request -j ACCEPT`
+
+запрет остальных новых входящих соединений: политика цепочки `-P INPUT DROP`
+
+## 5. Проверка SSH
+
+Использованная команда:
+
+```bash
+ssh student@localhost whoami
+```
+
+Полученный результат:
+
+```text
+student@localhost's password:
+student
+```
+
+Новое SSH-подключение проходит успешно
+
+## 6. Транспортный протокол SSH
+
+SSH использует транспортный протокол **TCP** (порт `22` по умолчанию).
+
+## 7. Временное разрешение дополнительного TCP-порта и его удаление
+
+Использованные команды:
+
+```bash
+sudo iptables -A INPUT -p tcp --dport 8080 -j ACCEPT
+sudo iptables -L INPUT -v -n --line-numbers
+sudo iptables -D INPUT -p tcp --dport 8080 -j ACCEPT
+sudo iptables -L INPUT -v -n --line-numbers
+```
+
+Полученный результат после добавления:
+
+```text
+Chain INPUT (policy DROP 34 packets, 1088 bytes)
+num   pkts bytes target     prot opt in     out     source               destination
+1        0     0 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0
+2     1643  140K ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+3        1    60 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22
+4        0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+5        0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:8080
+```
+
+Полученный результат после удаления:
+
+```text
+Chain INPUT (policy DROP 37 packets, 1184 bytes)
+num   pkts bytes target     prot opt in     out     source               destination
+1        0     0 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0
+2     1884  161K ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+3        1    60 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22
+4        0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+```
+
+## 8. Сохраняются ли правила после перезагрузки автоматически?
+
+Нет, правила `iptables` действуют только в оперативной памяти ядра и сбрасываются при перезагрузке, если не сохранены на диск и не восстанавливаются системной службой при старте ОС.
+
+## 9. Настройка сохранения правил
+
+В системе используется юнит `iptables.service`, который при старте загружает правила из файла `/etc/sysconfig/iptables`.
+
+Использованные команды сохранения, включения в автозагрузку и запуска службы:
+
+```bash
+sudo iptables-save | sudo tee /etc/sysconfig/iptables
+sudo systemctl enable iptables.service
+sudo systemctl start iptables.service
+sudo ls -la /etc/sysconfig/iptables
+```
+
+Содержимое `/etc/sysconfig/iptables`:
+
+```text
+# Generated by iptables-save v1.8.13 on Wed Dec  9 18:22:54 2026
+*filter
+:INPUT DROP [0:0]
+:FORWARD ACCEPT [0:0]
+:OUTPUT ACCEPT [756:72612]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT
+-A INPUT -p icmp -m icmp --icmp-type 8 -j ACCEPT
+COMMIT
+# Completed on Wed Dec  9 18:22:54 2026
+```
+
+## 10. Проверка после перезагрузки VM
+
+После выполнения `sudo reboot` и повторного подключения по SSH выполнена проверка:
+
+```bash
+sudo iptables -L -v -n --line-numbers
+```
+
+Полученный результат:
+
+```text
+Chain INPUT (policy DROP 6 packets, 264 bytes)
+num   pkts bytes target     prot opt in     out     source               destination
+1        0     0 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0
+2       26  3725 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+3        1    60 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22
+4        0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+num   pkts bytes target     prot opt in     out     source               destination
+
+Chain OUTPUT (policy ACCEPT 28 packets, 4537 bytes)
+num   pkts bytes target     prot opt in     out     source               destination
+```
+
+Политика `INPUT DROP` и все настроенные правила автоматически восстановились после перезагрузки.
