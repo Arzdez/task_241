@@ -13,7 +13,7 @@
 Открыла файл script.timer и настроила его: OnCalendar=*:0/5 - запускает юнит каждые 5 минут, Persistent=true- если компьютер был выключен, таймер выполнит пропущенные события при следующем включении: 
 ![alt text](image-9.png)
 Далее обновила конфигурацию (daemon-reload), включила таймер в автозагрузку (enable script.timer) и запустила юнит прямо сейчас (start script.timer). И в конце проверила работу при помощи (status script.timer):
-![alt text](image-10.png)
+![alt text](image-24.png)
 
 ### 4) От какого пользователя по умолчанию выполняются системные units?
 
@@ -21,10 +21,9 @@
 ### 5) Создайте отдельного пользователя для выполнения вашего скрипта.
 
 Создала нового пользователя new:
-![alt text](image-13.png)
+![alt text](image-10.png)
 
 ### 6) Дополните unit так, чтобы скрипт выполнялся от созданного пользователя.
-
 ![alt text](image-12.png)
 После добавления User=scriptuser и Group=scriptuser в unit-файл, сервис выполняется от имени пользователя scriptuser.
 
@@ -32,7 +31,7 @@
 
 ### 7) Дополните скрипт так, чтобы он независимо от текущего каталога выполнял работу в домашнем каталоге пользователя, от которого запущен.
 
-![alt text](image-14.png)
+![alt text](image-13.png)
 
 ### 8) Определите PID процесса во время выполнения, если он успевает существовать достаточно долго.
 
@@ -42,10 +41,14 @@ myinfo.sh[4292]   ← PID = 4292
 myinfo.sh[4315]   ← PID = 4315
 ```
 Каждый запуск сервиса создаёт новый процесс со своим уникальным PID
-![alt text](image-15.png)
+![alt text](image-14.png)
+
 ### 9) Найдите в journal записи о запуске service.
-![alt text](image-16.png)
+
+![alt text](image-28.png)
+
 ### 10) Намеренно внесите ошибку в скрипт или unit, добейтесь состояния `failed`, определите причину через `systemctl` и `journalctl`, затем исправьте.
+
 Ошибка несуществующего файла
 ![alt text](image-17.png)
 Диагностика через journalctl
@@ -55,7 +58,7 @@ sudo journalctl -u myinfo.service -n 10
 myinfo.service: Failed with result 'exit-code'.
 Failed to start myinfo.service
 ```
-![alt text](image-26.png)
+![alt text](image-16.png)
 Диагностика через systemctl
 ```shell
 systemctl show myinfo.service | grep -E 'Result|ExitStatus|ExecMainStatus'
@@ -63,9 +66,9 @@ systemctl show myinfo.service | grep -E 'Result|ExitStatus|ExecMainStatus'
 Result=exit-code
 ExecMainStatus=1
 ```
-![alt text](image-25.png)
+![alt text](image-26.png)
 Исправила
 ```shell
 Main PID: 4422 (code=exited, status=0/SUCCESS)
 ```
-![alt text](image-27.png)
+![alt text](image-25.png)
