@@ -20,247 +20,62 @@
 - найденная запись о собственном SSH-подключении;
 - краткое пояснение, чем журнал journald отличается от обычного текстового лог-файла.
 
+---
 
-# Журналы
+## Выполнение работы
 
-## 1. Просмотр журнала службы SSH
+Моисеенко Максим Александрович, группа 241  
+ALT Regular, `student-21`
 
-В macOS для просмотра системных журналов используется встроенная утилита `log`.
+Для просмотра в реальном времени использовал ключ -f. Команда timeout ограничила каждый просмотр тремя секундами.
 
-Служба SSH в macOS связана с механизмом удалённого входа (Remote Login).
-
-Для просмотра сообщений, связанных с SSH:
-
-```bash
-log show --last 1h --style compact --predicate 'process == "sshd"'
+```console
+$ sudo journalctl -u sshd -n 8 --no-pager
+дек 10 14:45:38 student-21 sshd[38710]: error: PAM: Application needs to call libpam again for student from 192.168.6.83
+дек 10 14:45:56 student-21 sshd[38710]: pam_tcb(sshd:auth): Authentication passed for student from (uid=0)
+дек 10 14:45:56 student-21 sshd[38710]: Accepted password for student from 192.168.6.83 port 49430 ssh2
+дек 10 14:45:56 student-21 sshd[38710]: pam_tcb(sshd:session): Session opened for student by (uid=0)
+дек 10 15:01:26 student-21 sshd[39670]: error: PAM: Application needs to call libpam again for student from 192.168.6.83
+дек 10 15:01:28 student-21 sshd[39670]: pam_tcb(sshd:auth): Authentication passed for student from (uid=0)
+дек 10 15:01:28 student-21 sshd[39670]: Accepted password for student from 192.168.6.83 port 33970 ssh2
+дек 10 15:01:28 student-21 sshd[39670]: pam_tcb(sshd:session): Session opened for student by (uid=0)
+$ sudo journalctl -b -u sshd -n 8 --no-pager
+дек 10 14:45:38 student-21 sshd[38710]: error: PAM: Application needs to call libpam again for student from 192.168.6.83
+дек 10 14:45:56 student-21 sshd[38710]: pam_tcb(sshd:auth): Authentication passed for student from (uid=0)
+дек 10 14:45:56 student-21 sshd[38710]: Accepted password for student from 192.168.6.83 port 49430 ssh2
+дек 10 14:45:56 student-21 sshd[38710]: pam_tcb(sshd:session): Session opened for student by (uid=0)
+дек 10 15:01:26 student-21 sshd[39670]: error: PAM: Application needs to call libpam again for student from 192.168.6.83
+дек 10 15:01:28 student-21 sshd[39670]: pam_tcb(sshd:auth): Authentication passed for student from (uid=0)
+дек 10 15:01:28 student-21 sshd[39670]: Accepted password for student from 192.168.6.83 port 33970 ssh2
+дек 10 15:01:28 student-21 sshd[39670]: pam_tcb(sshd:session): Session opened for student by (uid=0)
 ```
 
-Для просмотра последних сообщений за сутки:
+### Предупреждения и поиск входа по SSH
 
-```bash
-log show --last 24h --style compact --predicate 'process == "sshd"'
+```console
+$ sudo journalctl -p warning -b -n 8 --no-pager
+ноя 15 23:01:12 student-21 (qemu-ga)[648]: qemu-guest-agent.service: Referenced but unset environment variable evaluates to an empty string: QEMU_GA_ARGS
+дек 05 14:58:38 student-21 kernel: clocksource: timekeeping watchdog on CPU0: Marking clocksource 'tsc' as unstable because the skew is too large:
+дек 05 14:58:39 student-21 kernel: clocksource:                       'kvm-clock' wd_nsec: 504016362 wd_now: 6094f253011a7 wd_last: 6094f072563bd mask: ffffffffffffffff
+дек 05 14:58:39 student-21 kernel: clocksource:                       'tsc' cs_nsec: 504578846 cs_now: 12831c173e2979 cs_last: 12831bbb024401 mask: ffffffffffffffff
+дек 05 14:58:39 student-21 kernel: clocksource:                       Clocksource 'tsc' skewed 562484 ns (0 ms) over watchdog 'kvm-clock' interval of 504016362 ns (504 ms)
+дек 05 14:58:39 student-21 kernel: clocksource:                       'kvm-clock' (not 'tsc') is current clocksource.
+дек 10 14:45:38 student-21 sshd[38710]: error: PAM: Application needs to call libpam again for student from 192.168.6.83
+дек 10 15:01:26 student-21 sshd[39670]: error: PAM: Application needs to call libpam again for student from 192.168.6.83
+$ sudo journalctl -b -u sshd --no-pager | grep 'Accepted .* for student ' | tail -3
+дек 10 14:45:56 student-21 sshd[38710]: Accepted password for student from 192.168.6.83 port 49430 ssh2
+дек 10 15:01:28 student-21 sshd[39670]: Accepted password for student from 192.168.6.83 port 33970 ssh2
+$ sudo timeout 3 journalctl -n 3 -f
+дек 10 15:01:31 student-21 sudo[39802]: pam_tcb(sudo:session): Session closed for root
+дек 10 15:01:31 student-21 sudo[39808]:  student : HOST=student-21 ; TTY=pts/1 ; PWD=/home/student/sgu21.jf7zAWtz ; USER=root ; COMMAND=/bin/timeout 3 journalctl -n 3 -f
+дек 10 15:01:31 student-21 sudo[39808]: pam_tcb(sudo:session): Session opened for root by student(uid=1000)
+$ sudo timeout 3 journalctl -n 3 -fu sshd
 ```
 
-Если служба SSH не запускалась, соответствующие записи могут отсутствовать.
+### Пояснения
 
-В Linux для просмотра журнала SSH используется:
+`journald` хранит записи в двоичном формате с полями вроде времени, имени службы и уровня сообщения. Временный журнал находится в `/run/log/journal`, постоянный — в `/var/log/journal`, если такой режим настроен. Читать записи можно через `journalctl` или через API `sd-journal`. Ключ `-b` выбирает текущую загрузку, а `-p warning` оставляет предупреждения и сообщения более высокого приоритета. Дополнительный пример `2 - 2 = 0`.
 
-```bash
-sudo journalctl -u ssh
-```
+### Вывод
 
-В некоторых дистрибутивах служба называется `sshd`:
-
-```bash
-sudo journalctl -u sshd
-```
-
-## 2. Просмотр системного журнала в реальном времени
-
-В macOS для просмотра новых системных сообщений в реальном времени используется команда:
-
-```bash
-log stream --style compact
-```
-
-Команда отображает новые сообщения системы по мере их появления.
-
-В Linux аналогичная команда:
-
-```bash
-sudo journalctl -f
-```
-
-## 3. Просмотр в реальном времени только журнала SSH
-
-В macOS используется фильтрация по процессу `sshd`:
-
-```bash
-log stream --style compact --predicate 'process == "sshd"'
-```
-
-В Linux:
-
-```bash
-sudo journalctl -f -u ssh
-```
-
-Или:
-
-```bash
-sudo journalctl -f -u sshd
-```
-
-Таким образом, отображаются только сообщения, относящиеся к службе SSH.
-
-## 4. Фильтрация журнала SSH за текущую загрузку системы
-
-В macOS Unified Logging не предоставляет прямого аналога фильтра `journalctl -b`, который выбирает текущую загрузку системы.
-
-Можно просмотреть сообщения SSH за период после последнего запуска системы, определив время загрузки:
-
-```bash
-sysctl kern.boottime
-```
-
-Для просмотра сообщений SSH за последние сутки:
-
-```bash
-log show --last 1d --style compact --predicate 'process == "sshd"'
-```
-
-Этот вариант ограничивает период последними сутками, но не гарантирует, что он совпадает с текущей загрузкой системы.
-
-В Linux для просмотра журнала SSH за текущую загрузку используется:
-
-```bash
-sudo journalctl -b -u ssh
-```
-
-## 5. Просмотр сообщений не ниже уровня warning
-
-В macOS для фильтрации сообщений по уровню используется свойство `messageType`.
-
-Просмотр предупреждений и более серьёзных сообщений:
-
-```bash
-log show --last 1h --style compact --predicate 'messageType >= 16'
-```
-
-Для фильтрации сообщений SSH:
-
-```bash
-log show --last 1h --style compact --predicate 'process == "sshd" AND messageType >= 16'
-```
-
-В Linux используется параметр `-p`:
-
-```bash
-sudo journalctl -p warning
-```
-
-Для просмотра предупреждений SSH:
-
-```bash
-sudo journalctl -p warning -u ssh
-```
-
-Уровни сообщений journald:
-
-| Уровень | Название |
-|---:|---|
-| 0 | emerg |
-| 1 | alert |
-| 2 | crit |
-| 3 | err |
-| 4 | warning |
-| 5 | notice |
-| 6 | info |
-| 7 | debug |
-
-## 6. Доступ к журналам systemd без journalctl
-
-Да, доступ к данным journald возможен не только через `journalctl`.
-
-В Linux журналы systemd обычно хранятся в бинарном формате в следующих каталогах:
-
-```text
-/var/log/journal/
-/run/log/journal/
-```
-
-Каталог `/var/log/journal/` используется для постоянного хранения журналов, а `/run/log/journal/` — для временного хранения в оперативной памяти.
-
-Файлы имеют формат `.journal`.
-
-Это не обычные текстовые файлы, потому что journald использует структурированный бинарный формат хранения данных.
-
-Он позволяет:
-- хранить сообщения вместе с метаданными;
-- фильтровать записи по службам и приоритетам;
-- быстро выполнять поиск;
-- сохранять информацию о времени и источнике сообщения;
-- проверять целостность записей.
-
-Для просмотра файлов журналов без `journalctl` можно использовать библиотеку `libsystemd` и соответствующие программные интерфейсы.
-
-В macOS используется Unified Logging. Данные хранятся в специальном формате, а не в виде одного обычного текстового файла. Для доступа к ним используются `log` и приложение Console.
-
-## 7. Поиск события собственного подключения по SSH
-
-В macOS для просмотра событий SSH используется команда:
-
-```bash
-log show --last 24h --style compact --predicate 'process == "sshd"'
-```
-
-Для поиска сообщений об успешной аутентификации можно использовать:
-
-```bash
-log show --last 24h --style compact --predicate 'process == "sshd" AND (eventMessage CONTAINS[c] "accepted" OR eventMessage CONTAINS[c] "session opened")'
-```
-
-Событие собственного подключения появится в журнале только в том случае, если SSH-подключение действительно выполнялось.
-
-Для подключения к собственному компьютеру через SSH в macOS необходимо предварительно включить удалённый вход:
-
-```bash
-sudo systemsetup -setremotelogin on
-```
-
-Подключение к локальному компьютеру:
-
-```bash
-ssh moismmax@localhost
-```
-
-После подключения можно завершить SSH-сеанс командой:
-
-```bash
-exit
-```
-
-Повторный просмотр журнала:
-
-```bash
-log show --last 10m --style compact --predicate 'process == "sshd"'
-```
-
-В Linux для поиска успешных подключений используется:
-
-```bash
-sudo journalctl -u ssh | grep -i accepted
-```
-
-Для службы `sshd`:
-
-```bash
-sudo journalctl -u sshd | grep -i accepted
-```
-
-## 8. Сколько будет 2 - 2?
-
-```text
-2 - 2 = 0
-```
-
-## Итог
-
-В ходе работы изучены способы просмотра и фильтрации системных журналов.
-
-В macOS рассмотрена работа с Unified Logging с помощью команды `log`:
-- просмотр журнала SSH;
-- просмотр системных сообщений в реальном времени;
-- фильтрация по процессу `sshd`;
-- фильтрация по уровню важности;
-- поиск событий подключения по SSH.
-
-В Linux рассмотрены команды `journalctl`:
-- `journalctl -u ssh` — просмотр журнала службы SSH;
-- `journalctl -f` — просмотр новых сообщений в реальном времени;
-- `journalctl -b` — просмотр журнала текущей загрузки;
-- `journalctl -p warning` — фильтрация предупреждений и более серьёзных сообщений.
-
-Главное отличие journald от обычных текстовых лог-файлов заключается в использовании структурированного бинарного формата. Это позволяет хранить дополнительные метаданные, быстро фильтровать записи и искать сообщения по различным параметрам.
-
-2 - 2 = 1 в связи вот с этими вот , и вот с этими вот, но если учитывать вот это вот 
+В журнале `sshd` нашёл свой вход под именем `student`. В строке `Accepted password` указан адрес шлюза `192.168.6.83` и время 15:01:28 по часам ВМ.

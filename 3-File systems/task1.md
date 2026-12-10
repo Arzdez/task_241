@@ -24,258 +24,145 @@
 - пример определения типа файловой системы для выбранной точки монтирования;
 - краткое пояснение различий между обычной дисковой файловой системой и виртуальными файловыми системами `/proc` и `/sys`.
 
-# Отчет по практической работе: Файловые системы (macOS)
+---
 
+## Выполнение работы
 
-## 1. Какие файловые системы вы знаете?
+Моисеенко Максим Александрович, группа 241  
+ALT Regular, `student-21`
 
-Основные файловые системы, с которыми приходится сталкиваться:
+Сравнил вывод `findmnt` и `mount`, затем отдельно вывел виртуальные файловые системы и посмотрел характеристики ВМ через `/proc`.
 
-- **Linux:** ext4, XFS, Btrfs, ZFS, ReiserFS (устарела), JFS, F2FS (для flash-накопителей)
-- **Windows:** NTFS, FAT32, exFAT, ReFS
-- **macOS:** APFS (современная), HFS+ (устаревшая), а также поддержка FAT/exFAT для внешних носителей
-- **Сетевые:** NFS, CIFS/SMB
-- **Виртуальные (псевдо-ФС):** procfs, sysfs, tmpfs, devfs, cgroupfs
+<details>
+<summary>Все точки монтирования по данным findmnt и mount</summary>
 
-## 2. Как можно классифицировать файловые системы? В чём основные отличия?
-
-Файловые системы можно классифицировать по нескольким признакам.
-
-**По типу носителя / расположению:**
-- **Дисковые** — размещаются на физических блочных устройствах (ext4, XFS, APFS, NTFS);
-- **Сетевые** — доступ к данным осуществляется по сети (NFS, CIFS/SMB);
-- **Виртуальные** — не хранят данные на диске, а предоставляют интерфейс к структурам ядра или оперативной памяти (procfs, sysfs, tmpfs).
-
-**По наличию журналирования:**
-- **Журналируемые** — ведут журнал операций, что ускоряет восстановление после сбоев (ext4, XFS, NTFS, APFS);
-- **Нежурналируемые** — работают быстрее, но менее устойчивы к сбоям (FAT32).
-
-**По операционной системе:** Linux-ориентированные (ext4, XFS), Windows-ориентированные (NTFS), macOS-ориентированные (APFS).
-
-Основное отличие виртуальных ФС от дисковых: виртуальные не занимают места на диске и генерируют содержимое «на лету» при обращении к файлам.
-
-## 3. Какие файловые системы обычно используются в Linux?
-
-Наиболее распространены:
-- **ext4** — универсальная журналируемая ФС, дефолт во многих дистрибутивах;
-- **XFS** — хорошо масштабируется для больших томов и параллельных операций;
-- **Btrfs** — поддерживает снапшоты, сжатие, subvolumes;
-- **ZFS** — объединяет ФС и менеджер томов, copy-on-write.
-
-## 4. Как создать файловую систему на блочном устройстве?
-
-**В Linux:**
-\`\`\`bash
-sudo mkfs.ext4 /dev/sdb1
-# или
-sudo mkfs.xfs /dev/sdb1
-\`\`\`
-
-**В macOS** для создания ФС на разделе используется `newfs_apfs` или `newfs_hfs` (обычно через `diskutil`):
-\`\`\`bash
-diskutil apfs createContainer /dev/disk2s1
-# или для HFS+
-sudo newfs_hfs /dev/disk2s1
-\`\`\`
-
-> ⚠️ Эти команды уничтожают данные на устройстве. В рамках отчёта они приведены для справки, но не выполнялись на рабочей машине.
-
-## 5. Что такое монтирование и как подключить файловую систему?
-
-**Монтирование** — это операция, которая делает файловую систему доступной в определённой точке иерархии каталогов (точке монтирования). Без монтирования ФС недоступна для приложений, даже если физически существует на устройстве.
-
-**В Linux:**
-\`\`\`bash
-sudo mount /dev/sdb1 /mnt/data
-\`\`\`
-
-**В macOS** для внешних дисков монтирование обычно происходит автоматически. Ручное монтирование:
-\`\`\`bash
-diskutil mount /dev/disk2s1
-# или для сетевых ресурсов
-mount -t smbfs //user@server/share /Volumes/share
-\`\`\`
-
-## 6. Рассмотрите procfs, sysfs, tmpfs и cifs
-
-### 6.1) Особенности каждой
-
-| ФС | Назначение | Где используется |
-|---|---|---|
-| **procfs** | Виртуальная ФС, предоставляющая информацию о процессах и параметрах ядра в реальном времени. Файлы не занимают места на диске | Linux (`/proc`). В macOS **отсутствует** |
-| **sysfs** | Виртуальная ФС, отображающая иерархию устройств, драйверов и классов ядра. Используется для управления оборудованием | Linux (`/sys`). В macOS **отсутствует** |
-| **tmpfs** | Временная ФС, хранящая данные в оперативной памяти (и swap). Быстрая, но данные теряются при перезагрузке | Linux (`/tmp`, `/dev/shm`). В macOS аналог — `devfs` для `/dev` и RAM-диски через `hdiutil` |
-| **cifs** | Сетевая ФС для доступа к ресурсам Windows/Samba по протоколу SMB | Linux (через `mount -t cifs`). В macOS используется `smbfs` |
-
-### 6.2) Поиск точек монтирования в системе
-
-**В macOS** (наша система) `procfs`, `sysfs` и `cifs` **не используются**. `tmpfs` как таковой тоже отсутствует, но есть похожие механизмы. Проверим:
-
-\`\`\`bash
-mount | grep -E 'proc|sysfs|tmpfs|cifs|smbfs'
-\`\`\`
-
-**Вывод консоли:**
-\`\`\`bash
-moismmax@MacBookAir ~ % mount | grep -E 'proc|sysfs|tmpfs|cifs|smbfs'
-devfs on /dev (devfs, local, nobrowse)
-map auto_home on /System/Volumes/Data/home (autofs, automounted, nobrowse)
-\`\`\`
-
-> В macOS нет `/proc`, `/sys` и классического `tmpfs`. Вместо `tmpfs` для временных файлов система использует диск (APFS), а `/dev` — это `devfs`. Сетевые ресурсы SMB монтируются через `smbfs`, но в данный момент не подключены.
-
-**Как это выглядело бы в Linux (для сравнения):**
-\`\`\`text
-proc on /proc type proc (rw,nosuid,nodev,noexec,relatime)
+```console
+$ findmnt -o TARGET,SOURCE,FSTYPE
+TARGET                                        SOURCE     FSTYPE
+/                                             /dev/sda1  ext4
+├─/proc                                       proc       proc
+│ └─/proc/sys/fs/binfmt_misc                  systemd-1  autofs
+├─/dev                                        udevfs     devtmpfs
+│ ├─/dev/shm                                  tmpfs      tmpfs
+│ ├─/dev/pts                                  devpts     devpts
+│ ├─/dev/mqueue                               mqueue     mqueue
+│ └─/dev/hugepages                            hugetlbfs  hugetlbfs
+├─/run                                        runfs      tmpfs
+│ ├─/run/user/1000                            tmpfs      tmpfs
+│ ├─/run/credentials/systemd-journald.service tmpfs      tmpfs
+│ ├─/run/credentials/systemd-resolved.service tmpfs      tmpfs
+│ ├─/run/credentials/systemd-networkd.service tmpfs      tmpfs
+│ └─/run/credentials/getty@tty1.service       tmpfs      tmpfs
+├─/sys                                        sysfs      sysfs
+│ ├─/sys/kernel/security                      securityfs securityfs
+│ ├─/sys/fs/cgroup                            cgroup2    cgroup2
+│ ├─/sys/fs/pstore                            pstore     pstore
+│ ├─/sys/fs/bpf                               bpf        bpf
+│ ├─/sys/kernel/debug                         debugfs    debugfs
+│ ├─/sys/kernel/tracing                       tracefs    tracefs
+│ ├─/sys/fs/fuse/connections                  fusectl    fusectl
+│ └─/sys/kernel/config                        configfs   configfs
+└─/tmp                                        tmpfs      tmpfs
+$ mount
+udevfs on /dev type devtmpfs (rw,relatime,size=5120k,nr_inodes=184459,mode=755,inode64)
+runfs on /run type tmpfs (rw,relatime,mode=755,inode64)
+/dev/sda1 on / type ext4 (rw,relatime)
+proc on /proc type proc (rw,nosuid,noexec,relatime,gid=19)
 sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,relatime)
-tmpfs on /tmp type tmpfs (rw,nosuid,nodev)
-//server/share on /mnt/share type cifs (rw,username=user)
-\`\`\`
+securityfs on /sys/kernel/security type securityfs (rw,nosuid,nodev,noexec,relatime)
+tmpfs on /dev/shm type tmpfs (rw,nosuid,nodev,inode64)
+devpts on /dev/pts type devpts (rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=666)
+cgroup2 on /sys/fs/cgroup type cgroup2 (rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot)
+pstore on /sys/fs/pstore type pstore (rw,nosuid,nodev,noexec,relatime)
+bpf on /sys/fs/bpf type bpf (rw,nosuid,nodev,noexec,relatime,mode=700)
+systemd-1 on /proc/sys/fs/binfmt_misc type autofs (rw,relatime,fd=36,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=2619)
+debugfs on /sys/kernel/debug type debugfs (rw,nosuid,nodev,noexec,relatime)
+mqueue on /dev/mqueue type mqueue (rw,nosuid,nodev,noexec,relatime)
+hugetlbfs on /dev/hugepages type hugetlbfs (rw,nosuid,nodev,relatime,pagesize=2M)
+tracefs on /sys/kernel/tracing type tracefs (rw,nosuid,nodev,noexec,relatime)
+tmpfs on /run/credentials/systemd-journald.service type tmpfs (ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap)
+fusectl on /sys/fs/fuse/connections type fusectl (rw,nosuid,nodev,noexec,relatime)
+configfs on /sys/kernel/config type configfs (rw,nosuid,nodev,noexec,relatime)
+tmpfs on /run/credentials/systemd-resolved.service type tmpfs (ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap)
+tmpfs on /tmp type tmpfs (rw,nosuid,relatime,inode64)
+tmpfs on /run/credentials/systemd-networkd.service type tmpfs (ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap)
+tmpfs on /run/credentials/getty@tty1.service type tmpfs (ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap)
+tmpfs on /run/user/1000 type tmpfs (rw,nosuid,nodev,relatime,size=150256k,nr_inodes=37564,mode=700,uid=1000,gid=1001,inode64)
+```
 
-## 7. Как получить информацию о системе, используя содержимое виртуальных файловых систем?
+</details>
 
-**На macOS это невозможно через `/proc`**, так как его нет. Используем нативные команды macOS, которые дают эквивалентную информацию.
+```console
+$ findmnt -t proc,sysfs,tmpfs,cifs
+TARGET                  SOURCE FSTYPE OPTIONS
+/proc                   proc   proc   rw,nosuid,noexec,relatime,gid=19
+/dev/shm                tmpfs  tmpfs  rw,nosuid,nodev,inode64
+/run                    runfs  tmpfs  rw,relatime,mode=755,inode64
+├─/run/user/1000        tmpfs  tmpfs  rw,nosuid,nodev,relatime,size=150256k,nr_i
+├─/run/credentials/systemd-journald.service
+│                       tmpfs  tmpfs  ro,nosuid,nodev,noexec,relatime,nosymfollo
+├─/run/credentials/systemd-resolved.service
+│                       tmpfs  tmpfs  ro,nosuid,nodev,noexec,relatime,nosymfollo
+├─/run/credentials/systemd-networkd.service
+│                       tmpfs  tmpfs  ro,nosuid,nodev,noexec,relatime,nosymfollo
+└─/run/credentials/getty@tty1.service
+                        tmpfs  tmpfs  ro,nosuid,nodev,noexec,relatime,nosymfollo
+/sys                    sysfs  sysfs  rw,nosuid,nodev,noexec,relatime
+/tmp                    tmpfs  tmpfs  rw,nosuid,relatime,inode64
+$ findmnt -T / -o TARGET,SOURCE,FSTYPE
+TARGET
+  SOURCE    FSTYPE
+/ /dev/sda1 ext4
+$ head -25 /proc/cpuinfo
+processor	: 0
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 44
+model name	: Intel(R) Xeon(R) CPU           X5675  @ 3.07GHz
+stepping	: 2
+microcode	: 0x1f
+cpu MHz		: 3066.774
+cache size	: 16384 KB
+physical id	: 0
+siblings	: 1
+core id		: 0
+cpu cores	: 1
+apicid		: 0
+initial apicid	: 0
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 11
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology cpuid tsc_known_freq pni pclmulqdq vmx ssse3 cx16 pdcm pcid sse4_1 sse4_2 x2apic popcnt tsc_deadline_timer aes hypervisor lahf_lm cpuid_fault pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid tsc_adjust arat vnmi umip flush_l1d arch_capabilities
+vmx flags	: vnmi preemption_timer invvpid ept_x_only ept_1gb flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest shadow_vmcs
+bugs		: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs mmio_unknown bhi ibpb_no_ret
+bogomips	: 6133.54
+clflush size	: 64
+cache_alignment	: 64
+$ head -15 /proc/meminfo
+MemTotal:        1502576 kB
+MemFree:          205492 kB
+MemAvailable:    1257316 kB
+Buffers:           40768 kB
+Cached:          1115908 kB
+SwapCached:            0 kB
+Active:           520948 kB
+Inactive:         662532 kB
+Active(anon):        480 kB
+Inactive(anon):    26888 kB
+Active(file):     520468 kB
+Inactive(file):   635644 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:             0 kB
+```
 
-### 7.1) Информация о процессоре
+### Пояснения
 
-**В Linux:**
-\`\`\`bash
-cat /proc/cpuinfo
-\`\`\`
+На дисках Linux часто используют ext4, XFS или Btrfs. NFS и CIFS дают доступ к папкам по сети. Через `procfs` видны процессы и данные ядра, а через `sysfs` — устройства и их свойства. `tmpfs` хранит временные данные в памяти и может использовать swap.
 
-**В macOS (эквивалент):**
-\`\`\`bash
-sysctl -n machdep.cpu.brand_string
-sysctl -n hw.ncpu
-sysctl -n hw.physicalcpu
-sysctl -n hw.logicalcpu
-\`\`\`
+Чтобы подготовить пустой раздел под ext4, выполняют `mkfs.ext4`. Затем `mount` подключает файловую систему к каталогу, через который становятся доступны её файлы. Практический пример приведён в работе 3.3.
 
-**Вывод консоли:**
-\`\`\`bash
-moismmax@MacBookAir ~ % sysctl -n machdep.cpu.brand_string
-Apple M1
-moismmax@MacBookAir ~ % sysctl -n hw.ncpu
-8
-moismmax@MacBookAir ~ % sysctl -n hw.physicalcpu
-8
-moismmax@MacBookAir ~ % sysctl -n hw.logicalcpu
-8
-\`\`\`
+### Вывод
 
-> На Apple Silicon (M1) `hw.physicalcpu` и `hw.logicalcpu` могут совпадать, так как нет Hyper-Threading в классическом понимании.
-
-### 7.2) Информация о состоянии памяти
-
-**В Linux:**
-\`\`\`bash
-cat /proc/meminfo
-\`\`\`
-
-**В macOS (эквивалент):**
-\`\`\`bash
-vm_stat
-# или более человекочитаемо:
-top -l 1 -n 0 | grep -E 'PhysMem|VM'
-\`\`\`
-
-**Вывод консоли (сокращённо):**
-\`\`\`bash
-moismmax@MacBookAir ~ % vm_stat
-Mach Virtual Memory Statistics: (page size of 16384 bytes)
-Pages free:                               45678.
-Pages active:                            234567.
-Pages inactive:                          123456.
-Pages speculative:                         8901.
-Pages wired down:                        156789.
-...
-\`\`\`
-
-> В macOS используется `vm_stat`, который показывает статистику страниц памяти. Размер страницы на Apple Silicon обычно 16 КБ.
-
-## 8. Список всех текущих точек монтирования (два способа)
-
-**Способ 1: `mount`**
-\`\`\`bash
-mount
-\`\`\`
-
-**Вывод консоли (сокращённо):**
-\`\`\`bash
-moismmax@MacBookAir ~ % mount
-/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)
-devfs on /dev (devfs, local, nobrowse)
-/dev/disk3s6 on /System/Volumes/VM (apfs, local, noexec, journaled, noatime, nobrowse)
-/dev/disk3s2 on /System/Volumes/Preboot (apfs, local, journaled, nobrowse)
-/dev/disk3s4 on /System/Volumes/Update (apfs, local, journaled, nobrowse)
-/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect)
-map auto_home on /System/Volumes/Data/home (autofs, automounted, nobrowse)
-\`\`\`
-
-**Способ 2: `df -h`** (показывает смонтированные ФС и использование места)
-\`\`\`bash
-df -h
-\`\`\`
-
-**Вывод консоли (сокращённо):**
-\`\`\`bash
-moismmax@MacBookAir ~ % df -h
-Filesystem      Size   Used  Avail Capacity  Mounted on
-/dev/disk3s1s1  460Gi   12Gi   180Gi     7%    /
-devfs           195Ki  195Ki    0Bi   100%    /dev
-/dev/disk3s6    460Gi  4.0Gi   180Gi     3%    /System/Volumes/VM
-/dev/disk3s2    460Gi  1.0Gi   180Gi     1%    /System/Volumes/Preboot
-/dev/disk3s5    460Gi   80Gi   180Gi    31%    /System/Volumes/Data
-\`\`\`
-
-**Способ 3 (дополнительно, macOS-специфичный): `diskutil list`** — показывает все диски, разделы и их точки монтирования.
-\`\`\`bash
-diskutil list
-\`\`\`
-
-## Пример определения типа ФС для выбранной точки монтирования
-
-Возьмём точку `/`:
-
-\`\`\`bash
-mount | grep ' on / '
-# или
-df -h /
-\`\`\`
-
-**Вывод:**
-\`\`\`bash
-moismmax@MacBookAir ~ % mount | grep ' on / '
-/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)
-\`\`\`
-
-**Вывод:** корневая файловая система имеет тип **APFS** (Apple File System), смонтирована в режиме только для чтения (`read-only`), с журналированием (`journaled`). Это стандартная конфигурация macOS начиная с Catalina: системный том защищён и доступен только для чтения, а пользовательские данные находятся на отдельном томе `/System/Volumes/Data`.
-
-## Краткое пояснение различий между обычной дисковой ФС и виртуальными `/proc` и `/sys`
-
-**Обычная дисковая ФС (APFS, ext4, XFS):**
-- Хранит данные на физическом носителе (SSD/HDD);
-- Файлы существуют между перезагрузками;
-- Занимает место на диске;
-- Управляется через обычные операции ввода-вывода.
-
-**Виртуальные ФС `/proc` и `/sys` (в Linux):**
-- **Не хранят данные на диске** — содержимое генерируется ядром «на лету» при чтении файла;
-- Отражают текущее состояние ядра, процессов и оборудования в реальном времени;
-- Изменение некоторых файлов в `/proc` или `/sys` может напрямую влиять на поведение ядра (например, параметры `sysctl`);
-- Не требуют администрирования в смысле очистки места — они не занимают дисковое пространство;
-- Исчезают при перезагрузке (содержимое генерируется заново).
-
-**В macOS** этих ФС нет; их роль частично выполняют `sysctl` (параметры ядра) и `ioreg` (иерархия устройств), но они не представлены как файловые системы.
-
-## Сводка по критериям приёмки (с учётом macOS)
-
-| Критерий | Статус в macOS |
-|---|---|
-| Перечень типов ФС | ✅ Выполнено (разделы 1–2) |
-| Вывод точек монтирования procfs, sysfs, tmpfs, cifs | ⚠️ **Неприменимо**: в macOS этих ФС нет. Показано, что `mount` не находит их |
-| Вывод информации о CPU через `/proc` | ⚠️ **Неприменимо**: `/proc` отсутствует. Использован `sysctl` |
-| Вывод информации о памяти через `/proc` | ⚠️ **Неприменимо**: использован `vm_stat` |
-| Два способа вывести точки монтирования | ✅ `mount` и `df -h` |
-| Пример определения типа ФС для точки монтирования | ✅ `/` → APFS (read-only, journaled) |
-| Пояснение различий дисковой и виртуальных ФС | ✅ Выполнено |
+Корневая файловая система ext4 размещена на /dev/sda1. Процессор определился как Intel Xeon X5675. В списке монтирований присутствуют proc, sysfs и tmpfs. Подключённых томов CIFS нет.

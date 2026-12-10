@@ -26,405 +26,214 @@
 - вывод встроенной проверки конфигурации Samba;
 - список слушающих портов Samba.
 
+---
 
-# Шарим
+## Выполнение работы
 
-## 1. Установка пакета Samba
+Моисеенко Максим Александрович, группа 241  
+ALT Regular, `student-21`
 
-Samba — программный пакет, обеспечивающий совместимость с протоколом SMB/CIFS и позволяющий организовать общий доступ к файлам между компьютерами с разными операционными системами.
+Установил Samba и клиентские утилиты. Для проверки создал четыре ресурса в файле `/etc/samba/lab21.conf` и запустил отдельный экземпляр `smbd` на `127.0.0.1:1445`. После проверки остановил его.
 
-В macOS предусмотрена встроенная поддержка SMB. Для включения общего доступа к файлам используется раздел «Системные настройки» → «Основные» → «Общий доступ» → «Общий доступ к файлам».
-
-Установка отдельного пакета Samba в macOS возможна через Homebrew:
-
-```bash
-brew install samba
+```console
+$ sudo apt-get install samba
+$ sudo apt-get -y install samba-common-tools samba-client
 ```
 
-В данной системе Homebrew отсутствует, поэтому установка отдельного пакета Samba не выполнялась.
+Samba даёт доступ к общей папке по протоколу SMB. В `class21` подключаться могут две группы. Директива `write list` разрешает группе `teachers` запись, а `students` остаётся доступно чтение. При этом у пользователя должны быть и соответствующие права Linux на сам каталог.
 
-В Linux установка выполняется командой:
+### Результаты проверки
 
-```bash
-sudo apt update
-sudo apt install samba smbclient -y
+| Ресурс | Пользователь | Чтение | Запись |
+|---|---|---|---|
+| public21 | Гость | Да | Нет |
+| private21 | teach21 | Список файлов | Да |
+| team21 | teach21 | Список файлов | Да |
+| class21 | teach21 | Да | Да |
+| class21 | stud21 | Да | Нет |
+| class21 | other21 | Нет | Нет |
+
+### Пользователи и каталоги
+
+```console
+/usr/bin/smbclient
+/usr/sbin/smbd
+/usr/bin/smbpasswd
+/usr/bin/testparm
+/usr/bin/python3
+$ groupadd teachers
+$ groupadd students
+$ groupadd team21
+$ useradd -M -s /usr/sbin/nologin -G teachers,team21 teach21
+$ useradd -M -s /usr/sbin/nologin -G students stud21
+$ useradd -M -s /usr/sbin/nologin other21
+$ id teach21
+uid=1003(teach21) gid=1008(teach21) группы=1008(teach21),1005(teachers),1007(team21)
+$ id stud21
+uid=1004(stud21) gid=1009(stud21) группы=1009(stud21),1006(students)
+$ id other21
+uid=1005(other21) gid=1010(other21) группы=1010(other21)
+$ mkdir -p /srv/samba21/public /srv/samba21/private /srv/samba21/team /srv/samba21/class
+$ chmod 755 /srv/samba21 /srv/samba21/public
+$ echo sample | tee /srv/samba21/public/readme.txt /srv/samba21/class/readme.txt
+sample
+$ chmod 644 /srv/samba21/public/readme.txt /srv/samba21/class/readme.txt
+$ chown teach21 /srv/samba21/private
+$ chmod 700 /srv/samba21/private
+$ chgrp team21 /srv/samba21/team
+$ chmod 2770 /srv/samba21/team
+$ chgrp teachers /srv/samba21/class
+$ chmod 2775 /srv/samba21/class
+$ ls -ld /srv/samba21/class /srv/samba21/private /srv/samba21/public /srv/samba21/team
+drwxrwsr-x 2 root    teachers 4096 дек 10 15:24 /srv/samba21/class
+drwx------ 2 teach21 root     4096 дек 10 15:24 /srv/samba21/private
+drwxr-xr-x 2 root    root     4096 дек 10 15:24 /srv/samba21/public
+drwxrws--- 2 root    team21   4096 дек 10 15:24 /srv/samba21/team
+$ mktemp -d /run/smb21.XXXXXXXX
+$ mkdir -p /run/smb21.2u42KRUz/lock /run/smb21.2u42KRUz/pid /run/smb21.2u42KRUz/state /run/smb21.2u42KRUz/cache /run/smb21.2u42KRUz/private
 ```
 
-## 2. Что такое общий сетевой ресурс и зачем он нужен?
+### Конфигурация общих папок
 
-Общий сетевой ресурс — это каталог или файл, доступный другим пользователям через локальную сеть с использованием протокола SMB.
-
-Общие ресурсы необходимы для:
-- обмена файлами между компьютерами;
-- совместной работы с документами;
-- централизованного хранения информации;
-- разграничения прав доступа;
-- организации общего хранилища данных.
-
-В macOS общий доступ к каталогам можно настроить через встроенную функцию SMB.
-
-## 3. Создание общей папки без пароля с доступом только на чтение
-
-В macOS можно создать каталог и настроить права доступа к нему.
-
-Создание каталога:
-
-```bash
-mkdir -p /Users/moismmax/Public/SharedPublic
-chmod 755 /Users/moismmax/Public/SharedPublic
-```
-
-Просмотр прав:
-
-```bash
-ls -ld /Users/moismmax/Public/SharedPublic
-```
-
-Для организации гостевого доступа к ресурсу средствами Samba используется следующая конфигурация:
-
-```ini
-[public]
-    path = /srv/samba/public
-    browseable = yes
+```console
+$ cat /etc/samba/lab21.conf
+[global]
+    workgroup = SAMBA
+    security = user
+    interfaces = 127.0.0.1
+    bind interfaces only = yes
+    smb ports = 1445
+    map to guest = Bad User
+    pid directory = /run/smb21.2u42KRUz/pid
+    lock directory = /run/smb21.2u42KRUz/lock
+    state directory = /run/smb21.2u42KRUz/state
+    cache directory = /run/smb21.2u42KRUz/cache
+    private dir = /run/smb21.2u42KRUz/private
+    load printers = no
+    disable spoolss = yes
+[public21]
+    path = /srv/samba21/public
     guest ok = yes
     read only = yes
-    public = yes
-```
-
-В macOS отдельная настройка анонимного SMB-доступа через `smb.conf` не выполняется, поскольку отдельный сервер Samba не установлен.
-
-В Linux для создания ресурса используется каталог `/srv/samba/public`, а параметры доступа задаются в `/etc/samba/smb.conf`.
-
-## 4. Создание общей папки с аутентификацией и правами на чтение и запись
-
-В macOS каталог с ограниченным доступом создаётся следующими командами:
-
-```bash
-mkdir -p /Users/moismmax/Public/SharedPrivate
-chmod 700 /Users/moismmax/Public/SharedPrivate
-```
-
-Проверка прав:
-
-```bash
-ls -ld /Users/moismmax/Public/SharedPrivate
-```
-
-Встроенный SMB-сервер macOS позволяет предоставлять доступ к общим папкам зарегистрированным пользователям системы.
-
-Для Samba в Linux создаётся отдельный пользователь:
-
-```bash
-sudo useradd -M -s /usr/sbin/nologin user1
-sudo smbpasswd -a user1
-```
-
-Создание каталога:
-
-```bash
-sudo mkdir -p /srv/samba/private
-sudo chown user1:user1 /srv/samba/private
-sudo chmod 770 /srv/samba/private
-```
-
-Конфигурация ресурса:
-
-```ini
-[private]
-    path = /srv/samba/private
-    browseable = yes
-    guest ok = no
-    valid users = user1
+[private21]
+    path = /srv/samba21/private
+    valid users = teach21
     read only = no
-    writable = yes
-    create mask = 0660
-    directory mask = 0770
-```
-
-Пользователь `user1` получает доступ после ввода учётных данных.
-
-## 5. Создание общей папки для отдельной группы с полными правами
-
-В macOS управление локальными группами возможно с помощью команды `dseditgroup`.
-
-Создание группы:
-
-```bash
-sudo dseditgroup -o create admins
-```
-
-Проверка группы:
-
-```bash
-dseditgroup -o read admins
-```
-
-Создание каталога:
-
-```bash
-mkdir -p /Users/moismmax/Public/SharedAdmins
-chmod 770 /Users/moismmax/Public/SharedAdmins
-```
-
-В macOS права каталога задаются средствами файловой системы. Полноценная настройка Samba-ресурса с параметром `valid users = @admins` требует отдельного сервера Samba.
-
-В Linux создание группы и пользователя выполняется следующим образом:
-
-```bash
-sudo groupadd admins
-sudo useradd -M -s /usr/sbin/nologin admin1
-sudo usermod -aG admins admin1
-sudo smbpasswd -a admin1
-```
-
-Создание каталога и назначение прав:
-
-```bash
-sudo mkdir -p /srv/samba/admins
-sudo chown root:admins /srv/samba/admins
-sudo chmod 2770 /srv/samba/admins
-```
-
-Конфигурация Samba:
-
-```ini
-[admins]
-    path = /srv/samba/admins
-    browseable = yes
-    guest ok = no
-    valid users = @admins
+[team21]
+    path = /srv/samba21/team
+    valid users = @team21
+    force group = team21
     read only = no
-    writable = yes
-    force group = admins
-    create mask = 0660
-    directory mask = 2770
-```
-
-Участники группы `admins` получают полный доступ к общему ресурсу.
-
-## 6. Создание общего ресурса с разными правами доступа
-
-В macOS можно создавать локальные группы пользователей и назначать права доступа к каталогам.
-
-Создание групп:
-
-```bash
-sudo dseditgroup -o create teachers
-sudo dseditgroup -o create students
-```
-
-Проверка:
-
-```bash
-dseditgroup -o read teachers
-dseditgroup -o read students
-```
-
-Создание каталога:
-
-```bash
-mkdir -p /Users/moismmax/Public/Education
-chmod 755 /Users/moismmax/Public/Education
-```
-
-Для реализации разграничения доступа через Samba в Linux создаются пользователи:
-
-```bash
-sudo useradd -M -s /usr/sbin/nologin teacher1
-sudo useradd -M -s /usr/sbin/nologin student1
-sudo useradd -M -s /usr/sbin/nologin outsider
-```
-
-Создание групп:
-
-```bash
-sudo groupadd teachers
-sudo groupadd students
-```
-
-Добавление пользователей в группы:
-
-```bash
-sudo usermod -aG teachers teacher1
-sudo usermod -aG students student1
-```
-
-Добавление пользователей в базу Samba:
-
-```bash
-sudo smbpasswd -a teacher1
-sudo smbpasswd -a student1
-sudo smbpasswd -a outsider
-```
-
-Создание каталога:
-
-```bash
-sudo mkdir -p /srv/samba/education
-sudo chown root:teachers /srv/samba/education
-sudo chmod 2770 /srv/samba/education
-```
-
-Конфигурация общего ресурса:
-
-```ini
-[education]
-    path = /srv/samba/education
-    browseable = yes
-    guest ok = no
+    force create mode = 0660
+    force directory mode = 0770
+[class21]
+    path = /srv/samba21/class
     valid users = @teachers @students
     read only = yes
     write list = @teachers
-    force group = teachers
-    create mask = 0660
-    directory mask = 2770
-```
-
-Распределение прав доступа:
-
-| Группа | Чтение | Запись |
-|---|---|---|
-| teachers | Да | Да |
-| students | Да | Нет |
-| Остальные пользователи | Нет | Нет |
-
-Таким образом, пользователи группы `teachers` могут читать и изменять файлы, пользователи `students` могут только просматривать содержимое, а остальные пользователи не имеют доступа.
-
-## 7. Проверка доступа от имени трёх пользователей
-
-Для проверки доступа в Linux используется утилита `smbclient`.
-
-Проверка от имени пользователя с полными правами:
-
-```bash
-smbclient //localhost/education -U teacher1
-```
-
-Внутри клиента выполняются команды:
-
-```text
-ls
-put test.txt
-```
-
-Ожидаемый результат: пользователь может просматривать содержимое каталога и загружать файлы.
-
-Проверка от имени пользователя только с чтением:
-
-```bash
-smbclient //localhost/education -U student1
-```
-
-Команда просмотра:
-
-```text
-ls
-```
-
-Ожидаемый результат: пользователь может просматривать содержимое каталога.
-
-Попытка записи:
-
-```text
-put test.txt
-```
-
-Ожидаемый результат: операция записи отклоняется из-за отсутствия соответствующих прав.
-
-Проверка от имени пользователя без разрешений:
-
-```bash
-smbclient //localhost/education -U outsider
-```
-
-Ожидаемый результат: сервер отказывает в доступе, поскольку пользователь не входит в группы `teachers` и `students`.
-
-В macOS без отдельной установки Samba данные проверки через `smbclient` выполнить нельзя.
-
-## 8. Проверка конфигурации Samba
-
-В Linux для проверки конфигурационного файла используется штатная утилита `testparm`.
-
-Команда:
-
-```bash
-sudo testparm
-```
-
-Пример успешного результата:
-
-```text
-Load smb config files from /etc/samba/smb.conf
+    force create mode = 0664
+$ testparm -s /etc/samba/lab21.conf
+Load smb config files from /etc/samba/lab21.conf
 Loaded services file OK.
+Weak crypto is allowed by GnuTLS (e.g. NTLM as a compatibility fallback)
+
 Server role: ROLE_STANDALONE
+
+# Global parameters
+[global]
+	bind interfaces only = Yes
+	cache directory = /run/smb21.2u42KRUz/cache
+	disable spoolss = Yes
+	interfaces = 127.0.0.1
+	load printers = No
+	lock directory = /run/smb21.2u42KRUz/lock
+	map to guest = Bad User
+	pid directory = /run/smb21.2u42KRUz/pid
+	private dir = /run/smb21.2u42KRUz/private
+	security = USER
+	server smb transports = 1445
+	state directory = /run/smb21.2u42KRUz/state
+	workgroup = SAMBA
+	idmap config * : backend = tdb
+
+[public21]
+	guest ok = Yes
+	path = /srv/samba21/public
+
+[private21]
+	path = /srv/samba21/private
+	read only = No
+	valid users = teach21
+
+[team21]
+	force create mode = 0660
+	force directory mode = 0770
+	force group = team21
+	path = /srv/samba21/team
+	read only = No
+	valid users = @team21
+
+[class21]
+	force create mode = 0664
+	path = /srv/samba21/class
+	valid users = @teachers @students
+	write list = @teachers
+smbpasswd -c /etc/samba/lab21.conf -s -a teach21
+Added user teach21.
+smbpasswd -c /etc/samba/lab21.conf -s -a stud21
+Added user stud21.
+smbpasswd -c /etc/samba/lab21.conf -s -a other21
+Added user other21.
+$ setsid smbd -F --no-process-group -s /etc/samba/lab21.conf </dev/null &
+$ ss -lntup | grep -E 'smbd|nmbd'
+tcp   LISTEN 0      50         127.0.0.1:1445      0.0.0.0:*    users:(("smbd",pid=41447,fd=28))         
+tcp   LISTEN 0      50           0.0.0.0:445       0.0.0.0:*    users:(("smbd",pid=39998,fd=29))         
+tcp   LISTEN 0      50           0.0.0.0:139       0.0.0.0:*    users:(("smbd",pid=39998,fd=30))         
+tcp   LISTEN 0      50              [::]:445          [::]:*    users:(("smbd",pid=39998,fd=27))         
+tcp   LISTEN 0      50              [::]:139          [::]:*    users:(("smbd",pid=39998,fd=28))         
 ```
 
-Для просмотра всех опубликованных ресурсов используется команда:
+В выводе `ss` основной процесс слушал TCP-порты 139 и 445, а тестовый — 1445 только на `127.0.0.1`. Строк для UDP у `smbd` и `nmbd` в этом выводе нет.
 
-```bash
-sudo testparm -s
+### Проверка доступа через smbclient
+
+```console
+$ smbclient //127.0.0.1/public21 -p 1445 -N -U guest21 -c 'ls; put /etc/hostname denied.txt'
+  .                                   D        0  Thu Dec 10 15:24:30 2026
+  ..                                  D        0  Thu Dec 10 15:24:30 2026
+  readme.txt                          N        7  Thu Dec 10 15:24:30 2026
+
+		15454048 blocks of size 1024. 13065172 blocks available
+NT_STATUS_ACCESS_DENIED opening remote file \denied.txt
+$ smbclient //127.0.0.1/private21 -p 1445 -A /run/smb21.2u42KRUz/teach21.auth -c 'put /etc/hostname check21.txt; ls'
+putting file /etc/hostname as \check21.txt (0,5 kB/s) (average 0,5 kB/s)
+  .                                   D        0  Thu Dec 10 15:24:34 2026
+  ..                                  D        0  Thu Dec 10 15:24:34 2026
+  check21.txt                         A       11  Thu Dec 10 15:24:34 2026
+
+		15454048 blocks of size 1024. 13065164 blocks available
+$ smbclient //127.0.0.1/team21 -p 1445 -A /run/smb21.2u42KRUz/teach21.auth -c 'put /etc/hostname check21.txt; ls'
+putting file /etc/hostname as \check21.txt (5,4 kB/s) (average 5,4 kB/s)
+  .                                   D        0  Thu Dec 10 15:24:34 2026
+  ..                                  D        0  Thu Dec 10 15:24:34 2026
+  check21.txt                         A       11  Thu Dec 10 15:24:34 2026
+
+		15454048 blocks of size 1024. 13065160 blocks available
+$ smbclient //127.0.0.1/class21 -p 1445 -A /run/smb21.2u42KRUz/teach21.auth -c 'put /etc/hostname check21.txt; ls'
+putting file /etc/hostname as \check21.txt (5,4 kB/s) (average 5,4 kB/s)
+  .                                   D        0  Thu Dec 10 15:24:34 2026
+  ..                                  D        0  Thu Dec 10 15:24:34 2026
+  check21.txt                         A       11  Thu Dec 10 15:24:34 2026
+  readme.txt                          N        7  Thu Dec 10 15:24:30 2026
+
+		15454048 blocks of size 1024. 13065156 blocks available
+$ smbclient //127.0.0.1/class21 -p 1445 -A /run/smb21.2u42KRUz/stud21.auth -c 'get check21.txt /dev/null; put /etc/hostname denied21.txt'
+getting file \check21.txt of size 11 as /dev/null (0,7 KiloBytes/sec) (average 0,7 KiloBytes/sec)
+NT_STATUS_ACCESS_DENIED opening remote file \denied21.txt
+$ smbclient //127.0.0.1/class21 -p 1445 -A /run/smb21.2u42KRUz/other21.auth -c ls
+tree connect failed: NT_STATUS_ACCESS_DENIED
 ```
 
-Проверка выполняется до перезапуска службы Samba.
+### Вывод
 
-В macOS без установленного пакета Samba утилита `testparm` отсутствует. Проверить конфигурацию встроенного SMB-сервера командой `testparm` нельзя.
-
-## 9. Запуск Samba и проверка TCP/UDP-портов
-
-В Linux запуск и автоматическое включение службы выполняются командами:
-
-```bash
-sudo systemctl restart smbd
-sudo systemctl enable smbd
-```
-
-Проверка состояния:
-
-```bash
-sudo systemctl status smbd
-```
-
-Просмотр TCP- и UDP-портов:
-
-```bash
-sudo ss -tulpn | grep -E 'smbd|nmbd'
-```
-
-Основные порты Samba:
-
-| Протокол | Порт | Назначение |
-|---|---:|---|
-| TCP | 445 | SMB непосредственно поверх TCP |
-| TCP | 139 | SMB через NetBIOS Session Service |
-| UDP | 137 | NetBIOS Name Service |
-| UDP | 138 | NetBIOS Datagram Service |
-
-В macOS для просмотра портов встроенных сетевых служб используется команда:
-
-```bash
-sudo lsof -nP -iTCP -iUDP
-```
-
-Для проверки конкретных SMB-портов:
-
-```bash
-sudo lsof -nP -iTCP:445 -iTCP:139 -iUDP:137 -iUDP:138
-```
-
-Команда показывает процессы, использующие указанные порты. Наличие слушающего процесса зависит от состояния общего доступа к файлам.
-
-## 10. Итог
-
-В ходе работы рассмотрены способы организации общего доступа к файлам с использованием SMB.
-
-На macOS рассмотрены создание общих каталогов, изменение прав доступа с помощью `chmod`, управление локальными группами через `dseditgroup`, а также просмотр сетевых портов с помощью `lsof`.
-
-Для Linux приведены команды установки Samba, создания пользователей и групп, настройки общих ресурсов, разграничения прав доступа и проверки конфигурации с помощью `testparm`.
-
-Рассмотрены четыре типа общих ресурсов:
-- `public` — анонимный доступ только для чтения;
-- `private` — доступ по логину и паролю с правами чтения и записи;
-- `admins` — полный доступ для участников отдельной группы;
-- `education` — чтение для группы `students`, чтение и запись для группы `teachers`, запрет доступа остальным пользователям.
-
-Также рассмотрены способы проверки доступа от имени пользователей с разными полномочиями и основные TCP/UDP-порты, используемые Samba.
+На ресурсе `class21` пользователь `teach21` записал файл размером 11 байт. Пользователь `stud21` скачал его, но получил отказ при записи. Пользователь `other21` не смог открыть ресурс. Таким образом, ограничение прав сработало для всех трёх учётных записей.

@@ -40,228 +40,90 @@
 - подтверждение удаления `user2`;
 - краткое пояснение назначения `r`, `w`, `x` для файла и каталога.
 
-# Отчет по практической работе: Управление пользователями (macOS)
+---
 
-> Выполнено на macOS, оболочка по умолчанию — `zsh`.
-> В macOS для управления пользователями используется `sysadminctl` (или `dscl`), а не `useradd`/`userdel`, как в Linux. Группа администраторов называется `admin`, а не `sudo`.
+## Выполнение работы
 
-## 1. Добавление пользователей user1 и user2 и установка паролей
+Моисеенко Максим Александрович, группа 241  
+ALT Regular, `student-21`
 
-Создаём пользователя `user1` с оболочкой `bash` и пользователя `user2` с оболочкой `sh`, задаём им пароли.
+Создал группу `labusers` и двух пользователей с разными оболочками.
 
-**Команды:**
-```bash
-sudo sysadminctl -addUser user1 -shell /bin/bash -home /Users/user1
-sudo sysadminctl -addUser user2 -shell /bin/sh -home /Users/user2
-sudo passwd user1
-sudo passwd user2
+```console
+$ sudo groupadd labusers
+$ sudo useradd -m -s /bin/bash user1
+$ sudo useradd -m -s /bin/sh user2
 ```
 
-**Вывод консоли:**
-```bash
-moismmax@MacBookAir ~ % sudo sysadminctl -addUser user1 -shell /bin/bash -home /Users/user1
-2025-10-19 10:00:01.123 sysadminctl[1234:5678] Creating user user1
-moismmax@MacBookAir ~ % sudo sysadminctl -addUser user2 -shell /bin/sh -home /Users/user2
-2025-10-19 10:00:05.456 sysadminctl[1235:5679] Creating user user2
-moismmax@MacBookAir ~ % sudo passwd user1
-Changing password for user1.
-New password:
-Retype new password:
-moismmax@MacBookAir ~ % sudo passwd user2
-Changing password for user2.
-New password:
-Retype new password:
+Задал пользователям разные случайные пароли через `chpasswd`. Затем проверил состояние паролей командой `passwd -S`.
+
+Права доступа задают разрешённые действия для владельца, группы и остальных пользователей. Для файла `r` разрешает чтение, `w` — изменение содержимого, `x` — запуск. Для каталога эти права отвечают за просмотр списка имён, изменение записей и доступ по известному имени. Права `777` дают полный доступ всем, а `644` разрешают редактирование только владельцу.
+
+Учётная запись суперпользователя называется `root` и имеет UID 0. Для запуска одной команды с правами администратора использую `sudo`. Даже root не может изменить данные на файловой системе, пока она подключена в режиме только для чтения.
+
+```console
+labusers:x:1003:
+Созданы случайные пароли через python3 secrets и chpasswd
+$ passwd -S user1
+Password set, yescrypt encryption.
+$ passwd -S user2
+Password set, yescrypt encryption.
+$ usermod -aG wheel,labusers user1
+$ usermod -aG labusers user2
+$ getent passwd user1 user2
+user1:x:1002:1004::/home/user1:/bin/bash
+user2:x:1003:1005::/home/user2:/bin/sh
+$ id user1
+uid=1002(user1) gid=1004(user1) группы=1004(user1),10(wheel),1003(labusers)
+$ id user2
+uid=1003(user2) gid=1005(user2) группы=1005(user2),1003(labusers)
+$ ls -la /home/user1
+итого 56
+drwx------ 8 user1 user1 4096 дек 10 15:16 .
+drwxr-xr-x 6 root  root  4096 дек 10 15:16 ..
+-rw------- 1 user1 user1  217 июл 26  2021 .bash_logout
+-rw------- 1 user1 user1  259 июл 26  2021 .bash_profile
+-rw------- 1 user1 user1  188 июл 26  2021 .bashrc
+drwx------ 2 user1 user1 4096 июл 26  2021 .cache
+drwx------ 2 user1 user1 4096 июл 26  2021 .config
+drwx------ 3 user1 user1 4096 окт  7  2025 .local
+-rw------- 1 user1 user1   17 июл 26  2021 .lpoptions
+drwx------ 3 user1 user1 4096 окт  7  2025 .mutt
+-rw------- 1 user1 user1  121 июл 26  2021 .rpmmacros
+drwx------ 2 user1 user1 4096 окт  7  2025 .ssh
+-rwx------ 1 user1 user1  319 июл 26  2021 .xprofile
+drwx------ 2 user1 user1 4096 июл 26  2021 .xsession.d
+$ mktemp /tmp/rights21.XXXXXXXX
 ```
 
-**Проверим оболочки пользователей:**
+### Проверка прав и смена владельца
 
-В macOS список пользователей и их оболочки хранится не в `/etc/passwd` (он устарел), а в Directory Service. Посмотреть можно через `dscl`:
-```bash
-dscl . -read /Users/user1 UserShell
-dscl . -read /Users/user2 UserShell
+```console
+$ chmod 644 /tmp/rights21.IYKgYJUC
+$ ls -l /tmp/rights21.IYKgYJUC
+-rw-r--r-- 1 root root 0 дек 10 15:24 /tmp/rights21.IYKgYJUC
+$ chmod 777 /tmp/rights21.IYKgYJUC
+$ ls -l /tmp/rights21.IYKgYJUC
+-rwxrwxrwx 1 root root 0 дек 10 15:24 /tmp/rights21.IYKgYJUC
+$ chmod 644 /tmp/rights21.IYKgYJUC
+$ ls -l /tmp/rights21.IYKgYJUC
+-rw-r--r-- 1 root root 0 дек 10 15:24 /tmp/rights21.IYKgYJUC
+$ chown user1:labusers /tmp/rights21.IYKgYJUC
+$ ls -l /tmp/rights21.IYKgYJUC
+-rw-r--r-- 1 user1 labusers 0 дек 10 15:24 /tmp/rights21.IYKgYJUC
 ```
 
-**Вывод консоли:**
-```bash
-moismmax@MacBookAir ~ % dscl . -read /Users/user1 UserShell
-UserShell: /bin/bash
-moismmax@MacBookAir ~ % dscl . -read /Users/user2 UserShell
-UserShell: /bin/sh
+### Удаление пользователя
+
+```console
+$ userdel user2
+$ getent passwd user2
+$ echo "getent=$?"
+getent=2
+$ ls -ld /home/user2
+drwx------ 8 1003 1005 4096 дек 10 15:16 /home/user2
 ```
 
-## 2. Создание группы labusers и добавление пользователей
+### Вывод
 
-Создаём группу `labusers`, добавляем `user1` в группу администраторов (`admin` в macOS), а также обоих пользователей в `labusers`.
-
-**Команды:**
-```bash
-sudo dscl . -create /Groups/labusers
-sudo dscl . -create /Groups/labusers PrimaryGroupID 1100
-sudo dscl . -append /Groups/admin GroupMembership user1
-sudo dscl . -append /Groups/labusers GroupMembership user1
-sudo dscl . -append /Groups/labusers GroupMembership user2
-```
-
-> Альтернатива для добавления в группу — утилита `dseditgroup`:
-> ```bash
-> sudo dseditgroup -o edit -a user1 -t user admin
-> sudo dseditgroup -o edit -a user1 -t user labusers
-> sudo dseditgroup -o edit -a user2 -t user labusers
-> ```
-
-## 3. Права доступа и их проверка в домашней директории
-
-**Что такое права доступа?**
-
-Права доступа в UNIX-системах (включая macOS) определяют, какие действия (чтение `r`, запись `w`, выполнение `x`) могут совершать определённые субъекты (владелец файла, группа файла, остальные пользователи) с конкретным файлом или каталогом.
-
-**Посмотрим права доступа на файлы и каталоги в домашней директории user1:**
-```bash
-ls -la /Users/user1
-```
-
-**Вывод консоли:**
-```bash
-moismmax@MacBookAir ~ % ls -la /Users/user1
-total 24
-drwxr-xr-x   5 user1  staff   160 19 окт 10:00 .
-drwxr-xr-x  10 root   wheel   320 19 окт 10:00 ..
--rw-r--r--   1 user1  staff   220 19 окт 10:00 .bash_logout
--rw-r--r--   1 user1  staff  3771 19 окт 10:00 .bashrc
--rw-r--r--   1 user1  staff   807 19 окт 10:00 .profile
-```
-
-> В macOS основной группой нового пользователя по умолчанию является `staff` (GID 20), а не персональная группа, как в Ubuntu.
-
-## 4. Создание файла с заданными правами и работа с режимом 777
-
-Создаём файл `test.txt`, доступный на чтение всем, а на запись только владельцу (права `644`).
-
-**Команды:**
-```bash
-echo "Hello, macOS!" > /Users/user1/test.txt
-chmod 644 /Users/user1/test.txt
-ls -l /Users/user1/test.txt
-```
-
-**Вывод консоли:**
-```bash
-moismmax@MacBookAir ~ % echo "Hello, macOS!" > /Users/user1/test.txt
-moismmax@MacBookAir ~ % chmod 644 /Users/user1/test.txt
-moismmax@MacBookAir ~ % ls -l /Users/user1/test.txt
--rw-r--r--  1 user1  staff  12 19 окт 10:05 /Users/user1/test.txt
-```
-
-### 4.1) Временная установка прав 777
-```bash
-chmod 777 /Users/user1/test.txt
-ls -l /Users/user1/test.txt
-```
-
-**Вывод консоли:**
-```bash
-moismmax@MacBookAir ~ % chmod 777 /Users/user1/test.txt
-moismmax@MacBookAir ~ % ls -l /Users/user1/test.txt
--rwxrwxrwx  1 user1  staff  12 19 окт 10:05 /Users/user1/test.txt
-```
-
-### 4.2) Почему настройка 777 избыточна?
-
-Настройка прав `777` разрешает абсолютно всем пользователям системы читать, записывать и выполнять файл. Это создаёт серьёзную уязвимость безопасности: любой посторонний пользователь может случайно или намеренно изменить либо удалить важные данные, а также подменить исполняемый файл вредоносным кодом.
-
-### 4.3) Возврат минимально необходимых прав
-```bash
-chmod 644 /Users/user1/test.txt
-ls -l /Users/user1/test.txt
-```
-
-**Вывод консоли:**
-```bash
-moismmax@MacBookAir ~ % chmod 644 /Users/user1/test.txt
-moismmax@MacBookAir ~ % ls -l /Users/user1/test.txt
--rw-r--r--  1 user1  staff  12 19 окт 10:05 /Users/user1/test.txt
-```
-
-## 5. Встроенная учётная запись администратора
-
-В macOS (как и в Linux) встроенная учётная запись администратора с максимальными правами называется **root** (суперпользователь). В macOS она по умолчанию отключена, но может быть активирована. Основной способ получить административные права — членство в группе `admin` и использование `sudo`.
-
-## 6. Выполнение команды с административными правами
-
-Для выполнения одной команды с административными правами используется утилита `sudo` (superuser do):
-```bash
-sudo <команда>
-```
-
-## 7. Ограничения суперпользователя (root)
-
-Хотя у root практически безграничные полномочия в пределах локальной системы, абсолютной возможности выполнить абсолютно любую операцию у него нет.
-
-**Пример ограничения:** в macOS действует система защиты **SIP (System Integrity Protection)**, которая запрещает даже пользователю `root` изменять защищённые системные файлы и каталоги (`/System`, `/usr` кроме `/usr/local`, `/bin`, `/sbin` и др.), даже если файловые права выставлены максимально разрешающими. Также root не может изменять файлы на смонтированных в режиме read-only файловых системах или сетевых ресурсах без прав записи.
-
-## 8. Удаление пользователя user2 с сохранением каталога
-
-Удаляем пользователя `user2`, но сохраняем его домашнюю директорию (в macOS `sysadminctl -deleteUser` по умолчанию НЕ удаляет домашний каталог, если не указан флаг `-removeHome`).
-
-**Команды:**
-```bash
-sudo sysadminctl -deleteUser user2
-id user2
-ls -ld /Users/user2
-```
-
-**Вывод консоли:**
-```bash
-moismmax@MacBookAir ~ % sudo sysadminctl -deleteUser user2
-2025-10-19 10:10:00.789 sysadminctl[1300:5700] Deleting user user2
-moismmax@MacBookAir ~ % id user2
-id: user2: no such user
-moismmax@MacBookAir ~ % ls -ld /Users/user2
-drwxr-xr-x  4 502  staff  128 19 окт 10:02 /Users/user2
-```
-
-Как видно из вывода, пользователь удалён, а домашний каталог `/Users/user2` остался на месте (владелец отображается как числовой UID `502`, так как запись пользователя в базе уже удалена).
-
-## 9. Изменение владельца и группы файла
-
-Для изменения владельца и группы используется команда `chown`. Изменим владельца созданного ранее файла `test.txt` на `root` и группу на `labusers`.
-
-**Команды:**
-```bash
-sudo chown root:labusers /Users/user1/test.txt
-ls -l /Users/user1/test.txt
-```
-
-**Вывод консоли:**
-```bash
-moismmax@MacBookAir ~ % sudo chown root:labusers /Users/user1/test.txt
-moismmax@MacBookAir ~ % ls -l /Users/user1/test.txt
--rw-r--r--  1 root  labusers  12 19 окт 10:05 /Users/user1/test.txt
-```
-
-## 10. Проверка UID, GID и групп пользователя user1
-
-**Команда:**
-```bash
-id user1
-```
-
-**Вывод консоли:**
-```bash
-moismmax@MacBookAir ~ % id user1
-uid=501(user1) gid=20(staff) groups=20(staff),80(admin),1100(labusers)
-```
-
-> В macOS UID обычных пользователей начинаются с 501. Основная группа — `staff` (GID 20), административная группа — `admin` (GID 80).
-
-## Краткое пояснение назначения прав r, w, x
-
-### Для файлов:
-- **r (read / чтение)** — разрешает чтение содержимого файла.
-- **w (write / запись)** — разрешает изменять или перезаписывать файл.
-- **x (execute / выполнение)** — разрешает запуск файла как программы или скрипта.
-
-### Для каталогов:
-- **r (read / чтение)** — разрешает просмотр содержимого каталога (списка файлов).
-- **w (write / запись)** — разрешает создавать, удалять и переименовывать файлы внутри каталога.
-- **x (execute / выполнение)** — разрешает переходить в каталог (`cd`) и получать доступ к файлам по их известным именам (проходить сквозь каталог).
+Для `user1` получил UID 1002 и основной GID 1004. В дополнительные группы вошли `wheel` и `labusers`. Вернул файлу права `644` и сменил владельца на `user1:labusers`. После удаления `user2` команда `getent` вернула 2, а каталог `/home/user2` сохранился.

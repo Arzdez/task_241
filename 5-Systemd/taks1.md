@@ -22,344 +22,99 @@
 - имя одного timer и unit, который он запускает;
 - краткое пояснение разницы между текущим состоянием сервиса и настройкой автозапуска.
 
+---
 
-# Юниты
+## Выполнение работы
 
-## 1. Что такое systemd unit?
+Моисеенко Максим Александрович, группа 241  
+ALT Regular, `student-21`
 
-Systemd unit — это единица управления системой в Linux, описывающая определённый объект операционной системы. С помощью unit-файлов systemd управляет службами, точками монтирования, устройствами, таймерами и другими системными объектами.
+Юнит — объект, которым управляет systemd. Например, файл `.service` описывает запуск службы, а `.timer` — расписание. Для проверки выбрал созданную мной службу `lab21.service`. Команда `systemctl status` показывает путь к файлу юнита, состояние автозапуска, PID и последние события.
 
-Основные типы unit:
-- `.service` — системные службы;
-- `.timer` — таймеры для запуска задач по расписанию;
-- `.socket` — сетевые и локальные сокеты;
-- `.mount` — точки монтирования файловых систем;
-- `.target` — группы связанных unit;
-- `.device` — устройства.
+### Остановка, запуск и автозагрузка
 
-В macOS используется другая система управления службами — `launchd`. Она выполняет функции запуска, остановки и автоматического управления процессами.
+```console
+$ systemctl status lab21.service --no-pager
+○ lab21.service - Lab 21 system report
+     Loaded: loaded (/etc/systemd/system/lab21.service; disabled; preset: disabled)
+     Active: inactive (dead)
 
-## 2. Проверка статуса службы
+дек 10 15:09:44 student-21 systemd[1]: lab21.service: Deactivated succes…lly.
+дек 10 15:09:44 student-21 systemd[1]: Finished lab21.service - Lab 21 s…ort.
+дек 10 15:09:45 student-21 systemd[1]: Starting lab21.service - Lab 21 s…t...
+дек 10 15:09:45 student-21 systemd[1]: lab21.service: Main process exite…LURE
+дек 10 15:09:45 student-21 systemd[1]: lab21.service: Failed with result…de'.
+дек 10 15:09:45 student-21 systemd[1]: Failed to start lab21.service - L…ort.
+дек 10 15:09:46 student-21 systemd[1]: Starting lab21.service - Lab 21 s…t...
+дек 10 15:09:46 student-21 lab21.sh[40430]: User=lab21 PID=40430 Director…s21
+дек 10 15:09:50 student-21 systemd[1]: lab21.service: Deactivated succes…lly.
+дек 10 15:09:50 student-21 systemd[1]: Finished lab21.service - Lab 21 s…ort.
+Hint: Some lines were ellipsized, use -l to show in full.
+$ sudo systemctl enable lab21.service
+Created symlink '/etc/systemd/system/multi-user.target.wants/lab21.service' → '/etc/systemd/system/lab21.service'.
+$ sudo systemctl start --no-block lab21.service
+$ sleep 1
+$ systemctl status lab21.service --no-pager
+● lab21.service - Lab 21 system report
+     Loaded: loaded (/etc/systemd/system/lab21.service; enabled; preset: disabled)
+     Active: activating (start) since Thu 2026-12-10 15:09:50 UTC; 1s ago
+        Job: 156299
+ Invocation: 2327b0b447704c6ca9a63eb2794b6731
+   Main PID: 40490 (lab21.sh)
+      Tasks: 2 (limit: 1728)
+     Memory: 920K (peak: 1.8M)
+        CPU: 47ms
+     CGroup: /system.slice/lab21.service
+             ├─40490 /bin/bash /usr/local/bin/lab21.sh
+             └─40502 sleep 4
 
-В macOS для просмотра работающих системных служб используется команда:
-
-```bash
-launchctl list
-```
-
-Для просмотра системных служб:
-
-```bash
-sudo launchctl list
-```
-
-Для просмотра служб текущего пользователя:
-
-```bash
-launchctl list | grep com.apple
-```
-
-В качестве примера можно проверить службу SSH, которая в macOS управляется через механизм Remote Login.
-
-Проверка состояния:
-
-```bash
-sudo systemsetup -getremotelogin
-```
-
-Возможные результаты:
-
-```text
-Remote Login: On
-```
-
-или
-
-```text
-Remote Login: Off
-```
-
-В Linux для проверки состояния systemd unit используется команда:
-
-```bash
-systemctl status ssh
-```
-
-Команда выводит:
-- имя службы;
-- загружен ли unit-файл;
-- включена ли служба в автозагрузку;
-- текущее состояние службы;
-- идентификатор главного процесса;
-- время запуска;
-- последние записи журнала.
-
-## 3. Остановка выбранной службы
-
-В macOS отключение удалённого входа SSH выполняется командой:
-
-```bash
-sudo systemsetup -setremotelogin off
-```
-
-Проверка:
-
-```bash
-sudo systemsetup -getremotelogin
-```
-
-В Linux остановка службы выполняется командой:
-
-```bash
-sudo systemctl stop ssh
-```
-
-Проверка состояния:
-
-```bash
-systemctl status ssh
-```
-
-После остановки служба должна находиться в состоянии `inactive`.
-
-## 4. Повторный запуск службы
-
-В macOS включение удалённого входа SSH выполняется командой:
-
-```bash
-sudo systemsetup -setremotelogin on
-```
-
-Проверка:
-
-```bash
-sudo systemsetup -getremotelogin
-```
-
-В Linux запуск службы выполняется командой:
-
-```bash
-sudo systemctl start ssh
-```
-
-Проверка:
-
-```bash
-systemctl status ssh
-```
-
-После запуска служба должна находиться в состоянии `active`.
-
-## 5. Отключение службы от автозагрузки
-
-В macOS автоматическое управление службами выполняется через `launchd`. Настройки автозапуска определяются plist-файлами.
-
-Список системных служб:
-
-```bash
-ls /Library/LaunchDaemons
-```
-
-Список пользовательских служб:
-
-```bash
-ls /Library/LaunchAgents
-```
-
-Для отключения конкретной службы используется команда `launchctl disable`.
-
-Пример для системной службы:
-
-```bash
-sudo launchctl disable system/com.example.service
-```
-
-Данная команда является примером синтаксиса. Идентификатор `com.example.service` не соответствует конкретной установленной службе.
-
-В Linux отключение службы от автозагрузки выполняется командой:
-
-```bash
-sudo systemctl disable ssh
-```
-
-Проверка:
-
-```bash
-systemctl is-enabled ssh
-```
-
-Ожидаемый результат:
-
-```text
+дек 10 15:09:50 student-21 systemd[1]: Starting lab21.service - Lab 21 s…t...
+дек 10 15:09:50 student-21 lab21.sh[40490]: User=lab21 PID=40490 Director…s21
+Hint: Some lines were ellipsized, use -l to show in full.
+$ sudo systemctl stop lab21.service
+$ systemctl is-active lab21.service
+failed
+$ sudo systemctl start lab21.service
+$ systemctl show lab21.service -p Result -p ExecMainStatus
+Result=success
+ExecMainStatus=0
+$ sudo systemctl disable lab21.service
+Removed '/etc/systemd/system/multi-user.target.wants/lab21.service'.
+$ systemctl is-enabled lab21.service
 disabled
-```
-
-Отключение автозагрузки само по себе не останавливает уже работающую службу.
-
-## 6. Повторное включение службы в автозагрузку
-
-В macOS включение службы через `launchd` выполняется командой:
-
-```bash
-sudo launchctl enable system/com.example.service
-```
-
-В Linux включение службы в автозагрузку выполняется командой:
-
-```bash
-sudo systemctl enable ssh
-```
-
-Проверка:
-
-```bash
-systemctl is-enabled ssh
-```
-
-Ожидаемый результат:
-
-```text
+$ sudo systemctl enable lab21.service
+Created symlink '/etc/systemd/system/multi-user.target.wants/lab21.service' → '/etc/systemd/system/lab21.service'.
+$ systemctl is-enabled lab21.service
 enabled
+$ sudo systemctl disable lab21.service
+Removed '/etc/systemd/system/multi-user.target.wants/lab21.service'.
 ```
 
-В Linux запуск службы и включение автозагрузки можно выполнить одной командой:
+### Таймеры
 
-```bash
-sudo systemctl enable --now ssh
+```console
+$ sudo systemctl enable --now lab21.timer
+Created symlink '/etc/systemd/system/timers.target.wants/lab21.timer' → '/etc/systemd/system/lab21.timer'.
+$ systemctl show lab21.timer -p Triggers
+Triggers=lab21.service
+$ systemctl list-timers --all --no-pager --full
+NEXT                        LEFT LAST                         PASSED UNIT                         ACTIVATES
+Thu 2026-12-10 15:10:13 UTC  14s -                                 - lab21.timer                  lab21.service
+Thu 2026-12-10 23:28:27 UTC   8h Wed 2026-12-09 23:28:27 UTC 15h ago systemd-tmpfiles-clean.timer systemd-tmpfiles-clean.service
+
+2 timers listed.
+$ sleep 21
+$ systemctl status lab21.timer --no-pager -l
+● lab21.timer - Lab 21 timer
+     Loaded: loaded (/etc/systemd/system/lab21.timer; enabled; preset: disabled)
+     Active: active (waiting) since Thu 2026-12-10 15:09:58 UTC; 21s ago
+ Invocation: c9f1894ca2dd457185c84d292acd5c28
+    Trigger: Thu 2026-12-10 15:15:13 UTC; 4min 54s left
+   Triggers: ● lab21.service
+
+дек 10 15:09:58 student-21 systemd[1]: Started lab21.timer - Lab 21 timer.
 ```
 
-Команда одновременно запускает службу и добавляет её в автозагрузку.
+### Вывод
 
-## 7. Различия между состояниями active, enabled, disabled и failed
-
-Состояния systemd характеризуют работу и настройки службы.
-
-| Состояние | Значение |
-|---|---|
-| active | Служба в данный момент работает |
-| enabled | Служба включена в автозагрузку |
-| disabled | Служба не включена в автозагрузку |
-| failed | При запуске службы произошла ошибка |
-
-Важно различать текущее состояние службы и настройку автозапуска.
-
-Например:
-- `active + enabled` — служба работает и запускается автоматически;
-- `active + disabled` — служба работает, но не запускается автоматически при загрузке;
-- `inactive + enabled` — служба остановлена, но настроена на автоматический запуск;
-- `failed + enabled` — служба завершилась с ошибкой, но остаётся включённой в автозагрузку.
-
-В macOS аналогичные понятия реализуются средствами `launchd`, однако названия состояний отличаются от systemd.
-
-## 8. Что такое systemd timers?
-
-Systemd timers — это механизм планирования задач в Linux, позволяющий запускать службы автоматически в определённое время или через заданные промежутки.
-
-Таймеры используют файлы с расширением `.timer` и обычно запускают соответствующие `.service`-файлы.
-
-Например, таймер может запускать службу для:
-- резервного копирования;
-- очистки временных файлов;
-- обновления системы;
-- выполнения периодических проверок.
-
-В macOS аналогичные задачи можно организовать с помощью `launchd` и параметра `StartCalendarInterval` в plist-файлах.
-
-## 9. Поиск существующих timers
-
-В macOS systemd timers отсутствуют. Для просмотра запланированных заданий используются файлы конфигурации `launchd`.
-
-Список системных заданий:
-
-```bash
-ls /System/Library/LaunchDaemons
-```
-
-Список пользовательских и дополнительных системных заданий:
-
-```bash
-ls /Library/LaunchDaemons
-ls /Library/LaunchAgents
-```
-
-Для просмотра загруженных заданий:
-
-```bash
-launchctl list
-```
-
-Для поиска параметров расписания в системных plist-файлах:
-
-```bash
-grep -l "StartCalendarInterval" /System/Library/LaunchDaemons/*.plist
-```
-
-В Linux список доступных systemd timers выводится командой:
-
-```bash
-systemctl list-timers --all
-```
-
-Для просмотра информации о конкретном таймере:
-
-```bash
-systemctl status apt-daily.timer
-```
-
-Просмотр конфигурации таймера:
-
-```bash
-systemctl cat apt-daily.timer
-```
-
-Пример содержимого:
-
-```ini
-[Unit]
-Description=Daily apt download activities
-
-[Timer]
-OnCalendar=*-*-* 6,18:00
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-Определить службу, которую запускает таймер, можно командой:
-
-```bash
-systemctl show apt-daily.timer -p Triggers
-```
-
-Для данного примера запускаемой службой является:
-
-```text
-Triggers=apt-daily.service
-```
-
-Таким образом, `apt-daily.timer` запускает `apt-daily.service` по расписанию.
-
-## 10. Итог
-
-В ходе работы изучены принципы управления системными службами и автоматического запуска задач.
-
-В macOS рассмотрены:
-- управление службами с помощью `launchctl`;
-- проверка состояния удалённого доступа SSH;
-- включение и отключение SSH;
-- просмотр системных заданий и конфигурационных файлов `launchd`;
-- организация автоматического запуска процессов.
-
-В Linux рассмотрены:
-- понятие systemd unit;
-- проверка состояния служб с помощью `systemctl status`;
-- остановка и запуск служб;
-- управление автозагрузкой;
-- состояния `active`, `enabled`, `disabled` и `failed`;
-- механизм systemd timers;
-- просмотр таймеров и определение запускаемых ими служб.
-
-Главное различие заключается в том, что состояние службы показывает, работает ли она сейчас, а настройка автозагрузки определяет, будет ли она запускаться автоматически при загрузке операционной системы.
-
-В macOS управление службами выполняется через `launchd`, а в Linux с systemd — через `systemctl`.
+Во время запуска oneshot-служба находилась в activating. Остановка прервала процесс сигналом TERM. После повторного запуска получены Result=success и ExecMainStatus=0. По `active` и `failed` видно, работает ли юнит сейчас или завершился с ошибкой. `enabled` и `disabled` показывают, настроен ли для юнита автозапуск. Таймер — отдельный юнит, который запускает связанную службу по расписанию. В конце работы прямой автозапуск службы отключён. Активный lab21.timer вызывает lab21.service по расписанию. Системный таймер systemd-tmpfiles-clean.timer запускает systemd-tmpfiles-clean.service.

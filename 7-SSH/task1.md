@@ -28,380 +28,129 @@
 - запись из `known_hosts`, относящаяся к используемому серверу;
 - краткое пояснение назначения `known_hosts`.
 
-
-# Настраиваем SSH
-
-## 1. Порт SSH по умолчанию
-
-По умолчанию SSH использует TCP-порт `22`.
-
-Проверить настройки SSH-клиента на macOS можно командой:
-
-```bash
-ssh -G localhost | grep '^port '
-```
-
-Если порт не задан явно, используется порт `22`.
-
-## 2. Изменение порта SSH
-
-Изменить порт можно через конфигурационный файл SSH-сервера.
-
-На Linux:
-```bash
-sudo nano /etc/ssh/sshd_config
-```
-
-В файле необходимо изменить или добавить параметр:
-
-```text
-Port 2222
-```
-
-После проверки конфигурации перезапустить службу:
-
-```bash
-sudo sshd -t
-sudo systemctl restart ssh
-```
-
-На некоторых дистрибутивах служба называется `sshd`:
-
-```bash
-sudo systemctl restart sshd
-```
-
-На macOS сервер OpenSSH также использует файл:
-
-```text
-/etc/ssh/sshd_config
-```
-
-Однако управление сервером выполняется через `launchd`, а не `systemd`. Для изменения параметров сервера нужны права администратора.
-
-## 3. Служба обработки входящих SSH-подключений
-
-За обработку входящих SSH-подключений отвечает демон `sshd`.
-
-Проверить наличие процесса на macOS:
-
-```bash
-ps aux | grep '[s]shd'
-```
-
-Проверить состояние удалённого входа:
-
-```bash
-sudo systemsetup -getremotelogin
-```
-
-В Linux состояние службы проверяется командой:
-
-```bash
-sudo systemctl status ssh
-```
-
-или:
-
-```bash
-sudo systemctl status sshd
-```
-
-## 4. Файл конфигурации SSH-сервера
-
-Основной файл конфигурации SSH-сервера:
-
-```text
-/etc/ssh/sshd_config
-```
-
-Дополнительные настройки могут находиться в каталоге:
-
-```text
-/etc/ssh/sshd_config.d/
-```
-
-Файл конфигурации SSH-клиента:
-
-```text
-/etc/ssh/ssh_config
-```
-
-Пользовательские настройки клиента:
-
-```text
-~/.ssh/config
-```
-
-Важно различать `sshd_config` и `ssh_config`: первый отвечает за сервер, второй — за клиент.
-
-## 5. Подключение к серверу по SSH
-
-Общий формат подключения:
-
-```bash
-ssh username@SERVER_IP
-```
-
-Если используется нестандартный порт:
-
-```bash
-ssh -p 2222 username@SERVER_IP
-```
-
-Для подключения с macOS используется встроенная команда `ssh`.
-
-Адрес сервера и имя пользователя должны быть предоставлены администратором сервера.
-
-## 6. Временное разрешение входа пользователя root
-
-В Linux открыть конфигурацию сервера:
-
-```bash
-sudo nano /etc/ssh/sshd_config
-```
-
-Временно установить параметр:
-
-```text
-PermitRootLogin yes
-```
-
-Проверить конфигурацию:
-
-```bash
-sudo sshd -t
-```
-
-Перезапустить службу:
-
-```bash
-sudo systemctl restart ssh
-```
-
-Проверить подключение:
-
-```bash
-ssh root@SERVER_IP
-```
-
-После проверки необходимо вернуть безопасное значение:
-
-```text
-PermitRootLogin no
-```
-
-Повторно проверить конфигурацию и перезапустить службу:
-
-```bash
-sudo sshd -t
-sudo systemctl restart ssh
-```
-
-**Почему постоянный вход root нежелателен:**
-
-- У пользователя root есть полные права на сервере.
-- При компрометации пароля злоумышленник сразу получает административный доступ.
-- В журналах сложнее определить, кто именно выполнял действия от имени root.
-- Повышается риск случайного удаления или изменения системных файлов.
-
-Предпочтительно подключаться под обычным пользователем, а административные команды выполнять через `sudo`.
-
-На macOS этот параметр также находится в `/etc/ssh/sshd_config`, но включать удалённый вход root без необходимости не рекомендуется.
-
-## 7. Ограничение количества ошибок аутентификации
-
-Для ограничения количества попыток аутентификации используется параметр:
-
-```text
-MaxAuthTries 3
-```
-
-В Linux его можно установить в `/etc/ssh/sshd_config`.
-
-Проверка конфигурации:
-
-```bash
-sudo sshd -t
-```
-
-Просмотр эффективного значения:
-
-```bash
-sudo sshd -T | grep maxauthtries
-```
-
-Ожидаемое значение:
-
-```text
-maxauthtries 3
-```
-
-После изменения конфигурации необходимо перезапустить службу:
-
-```bash
-sudo systemctl restart ssh
-```
-
-Параметр ограничивает количество неудачных попыток аутентификации в рамках одного соединения.
-
-## 8. Создание пользователя ssh-user
-
-В Linux создать пользователя можно командой:
-
-```bash
-sudo adduser ssh-user
-```
-
-Либо на системах, где используется `useradd`:
-
-```bash
-sudo useradd -m -s /bin/bash ssh-user
-sudo passwd ssh-user
-```
-
-После создания пользователя можно подключиться к серверу:
-
-```bash
-ssh ssh-user@SERVER_IP
-```
-
-На macOS локального пользователя можно создать командой:
-
-```bash
-sudo sysadminctl -addUser ssh-user
-```
-
-Однако создание локального пользователя macOS не означает автоматического создания пользователя на удалённом сервере.
-
-## 9. Ограничение возможности подключения пользователя ssh-user
-
-Для ограничения доступа конкретного пользователя в SSH используется параметр `DenyUsers`.
-
-В файле `/etc/ssh/sshd_config` можно указать:
-
-```text
-DenyUsers ssh-user
-```
-
-После изменения проверить конфигурацию:
-
-```bash
-sudo sshd -t
-```
-
-Затем перезапустить службу:
-
-```bash
-sudo systemctl restart ssh
-```
-
-После этого пользователь `ssh-user` не сможет подключиться к серверу по SSH.
-
-## 10. Проверка ограничения входа
-
-Посмотреть эффективную конфигурацию:
-
-```bash
-sudo sshd -T | grep denyusers
-```
-
-Ожидаемый результат:
-
-```text
-denyusers ssh-user
-```
-
-Проверить подключение:
-
-```bash
-ssh ssh-user@SERVER_IP
-```
-
-При действующем запрете сервер должен отказать в подключении.
-
-Таким образом, параметр `DenyUsers` позволяет запретить SSH-доступ определённым пользователям, не удаляя их учётные записи и не блокируя возможность локального входа.
-
-## 11. Назначение файла known_hosts
-
-Файл `known_hosts` хранит публичные ключи SSH-серверов, к которым ранее подключался пользователь.
-
-На macOS и Linux он обычно находится здесь:
-
-```text
-~/.ssh/known_hosts
-```
-
-Файл нужен для проверки подлинности сервера при повторном подключении.
-
-Если ключ сервера изменился, SSH может предупредить о возможной атаке посредника (Man-in-the-Middle).
-
-## 12. Поиск ключа сервера в known_hosts
-
-Посмотреть содержимое файла:
-
-```bash
-cat ~/.ssh/known_hosts
-```
-
-Найти запись конкретного сервера:
-
-```bash
-ssh-keygen -F SERVER_IP
-```
-
-Если подключение выполнялось через нестандартный порт:
-
-```bash
-ssh-keygen -F '[SERVER_IP]:2222'
-```
-
-Если запись найдена, команда покажет соответствующую строку с ключом сервера.
-
-В некоторых конфигурациях имена хостов в `known_hosts` хранятся в хешированном виде. Поэтому искать запись вручную через `grep` может быть неудобно. Для этого предназначена команда `ssh-keygen -F`.
-
-## 13. Проверка конфигурации sshd перед перезапуском
-
-Перед перезапуском SSH-сервера необходимо проверить конфигурацию на синтаксические ошибки.
-
-Команда для macOS и Linux:
-
-```bash
-sudo sshd -t
-```
-
-Если ошибок нет, команда обычно ничего не выводит и завершается с кодом `0`.
-
-Проверить код завершения:
-
-```bash
-echo $?
-```
-
-Результат `0` означает, что проверка прошла успешно.
-
-Для просмотра эффективных параметров конфигурации используется:
-
-```bash
-sudo sshd -T
-```
-
-Например, проверить отдельные параметры:
-
-```bash
-sudo sshd -T | grep -E 'permitrootlogin|maxauthtries|denyusers|port'
-```
-
-Только после успешной проверки конфигурации следует перезапускать SSH-службу.
-
 ---
 
-## Вывод
+## Выполнение работы
 
-SSH использует TCP-порт `22` по умолчанию. Серверную часть обслуживает демон `sshd`, а его основные параметры задаются в `/etc/ssh/sshd_config`.
+Моисеенко Максим Александрович, группа 241  
+ALT Regular, `student-21`
 
-Для управления доступом применяются параметры `PermitRootLogin`, `MaxAuthTries` и `DenyUsers`. Перед перезапуском службы конфигурацию необходимо проверять командой `sshd -t`.
+Подключился к ВМ через шлюз. Нашёл ключ сервера в `known_hosts` и проверил действующие параметры SSH.
 
-Файл `known_hosts` содержит ключи ранее известных SSH-серверов и помогает клиенту проверять подлинность удалённой стороны.
+```console
+$ ssh -J student21@ternar.io:8053 student@192.168.6.121
+```
 
-В macOS доступны OpenSSH-клиент и сервер, однако управление службами выполняется через `launchd`. Команды `systemctl` относятся к Linux и на macOS не работают.
+### Ключ хоста и настройки основной службы
+
+```console
+$ ssh-keygen -F 192.168.6.121
+# Host 192.168.6.121 found: line 7 
+192.168.6.121 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPYhMTlKE99g2ghFOfEftrne63Bdab7UoIpkVMRJEzTo
+$ sudo sshd -t && echo OK
+OK
+$ sudo sshd -T | grep -E '^(port|maxauthtries|permitrootlogin|passwordauthentication|pubkeyauthentication) '
+port 22
+maxauthtries 6
+permitrootlogin without-password
+pubkeyauthentication yes
+passwordauthentication yes
+```
+
+В опыте использовал файл `/run/ssh21.fnARA92X/sshd_config`, путь к которому передал через `-f`. Поднял отдельный `sshd` на `127.0.0.1:22221`. Главный SSH-сервер слушал стандартный порт 22. Порт 8053 использовал шлюз. Порт сервера задаётся директивой `Port` в конфигурации `sshd`.
+
+`MaxAuthTries` ограничивает число попыток входа за одно соединение. Через `DenyUsers` можно закрыть вход отдельным пользователям. В `known_hosts` хранятся открытые ключи серверов, по которым SSH-клиент проверяет их при следующих подключениях.
+
+```console
+$ sshd -t
+$ sshd -T | grep -E '^(port|maxauthtries|permitrootlogin|passwordauthentication|pubkeyauthentication) '
+port 22
+maxauthtries 6
+permitrootlogin without-password
+pubkeyauthentication yes
+passwordauthentication yes
+$ getent passwd ssh-user
+$ useradd -M -s /bin/bash ssh-user
+$ getent passwd ssh-user
+ssh-user:x:1006:1011::/home/ssh-user:/bin/bash
+$ ssh-keygen -q -t ed25519 -N '' -f /run/ssh21.fnARA92X/key
+$ chmod 711 /run/ssh21.fnARA92X
+$ chmod 644 /run/ssh21.fnARA92X/key.pub
+$ cat /run/ssh21.fnARA92X/sshd_config
+Port 22221
+ListenAddress 127.0.0.1
+HostKey /etc/openssh/ssh_host_ed25519_key
+PidFile /run/ssh21.fnARA92X/sshd.pid
+UsePAM yes
+AuthorizedKeysFile /run/ssh21.fnARA92X/key.pub
+AllowUsers root student ssh-user
+MaxAuthTries 4
+PermitRootLogin prohibit-password
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+DisableForwarding yes
+$ /usr/sbin/sshd -t -f /run/ssh21.fnARA92X/sshd_config
+$ /usr/sbin/sshd -T -f /run/ssh21.fnARA92X/sshd_config | grep -E '^(port|maxauthtries|permitrootlogin|passwordauthentication|denyusers|kbdinteractiveauthentication) '
+port 22221
+maxauthtries 4
+permitrootlogin without-password
+passwordauthentication no
+kbdinteractiveauthentication no
+$ /usr/sbin/sshd -D -e -f /run/ssh21.fnARA92X/sshd_config </dev/null &
+Server listening on 127.0.0.1 port 22221.
+$ ssh -F /dev/null -p 22221 -o ConnectTimeout=5 -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/run/ssh21.fnARA92X/known -i /run/ssh21.fnARA92X/key root@127.0.0.1 id
+Accepted publickey for ROOT USER root from 127.0.0.1 port 60832 ssh2: ED25519 SHA256:zRfAOvwYGFUnLXmuAcWJlK9Kh6ZsAejtByHmLUDAagQ
+uid=0(root) gid=0(root) groups=0(root),1(bin),2(daemon),3(sys),4(adm),6(disk),10(wheel),19(proc)
+Received disconnect from 127.0.0.1 port 60832:11: disconnected by user
+Disconnected from user root 127.0.0.1 port 60832
+$ ssh -F /dev/null -p 22221 -o ConnectTimeout=5 -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/run/ssh21.fnARA92X/known -i /run/ssh21.fnARA92X/key ssh-user@127.0.0.1 id
+Accepted publickey for ssh-user from 127.0.0.1 port 60846 ssh2: ED25519 SHA256:zRfAOvwYGFUnLXmuAcWJlK9Kh6ZsAejtByHmLUDAagQ
+Could not chdir to home directory /home/ssh-user: No such file or directory
+uid=1006(ssh-user) gid=1011(ssh-user) groups=1011(ssh-user)
+Received disconnect from 127.0.0.1 port 60846:11: disconnected by user
+Disconnected from user ssh-user 127.0.0.1 port 60846
+Received signal 15; terminating.
+$ sed -i 's/^PermitRootLogin .*/PermitRootLogin no/' /run/ssh21.fnARA92X/sshd_config
+$ echo 'DenyUsers ssh-user' >> /run/ssh21.fnARA92X/sshd_config
+$ cat /run/ssh21.fnARA92X/sshd_config
+Port 22221
+ListenAddress 127.0.0.1
+HostKey /etc/openssh/ssh_host_ed25519_key
+PidFile /run/ssh21.fnARA92X/sshd.pid
+UsePAM yes
+AuthorizedKeysFile /run/ssh21.fnARA92X/key.pub
+AllowUsers root student ssh-user
+MaxAuthTries 4
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+DisableForwarding yes
+DenyUsers ssh-user
+$ /usr/sbin/sshd -t -f /run/ssh21.fnARA92X/sshd_config
+$ /usr/sbin/sshd -T -f /run/ssh21.fnARA92X/sshd_config | grep -E '^(port|maxauthtries|permitrootlogin|passwordauthentication|denyusers|kbdinteractiveauthentication) '
+port 22221
+maxauthtries 4
+permitrootlogin no
+passwordauthentication no
+kbdinteractiveauthentication no
+denyusers ssh-user
+$ /usr/sbin/sshd -D -e -f /run/ssh21.fnARA92X/sshd_config </dev/null &
+Server listening on 127.0.0.1 port 22221.
+$ ssh -F /dev/null -p 22221 -o ConnectTimeout=5 -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/run/ssh21.fnARA92X/known -i /run/ssh21.fnARA92X/key ssh-user@127.0.0.1 id
+User ssh-user from 127.0.0.1 not allowed because listed in DenyUsers
+ssh: ssh-user@127.0.0.1: Permission denied (publickey).
+Connection closed by UNKNOWN USER 127.0.0.1 port 46524 [preauth]
+ssh-user=255
+$ ssh -F /dev/null -p 22221 -o ConnectTimeout=5 -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/run/ssh21.fnARA92X/known -i /run/ssh21.fnARA92X/key root@127.0.0.1 id
+ROOT LOGIN REFUSED FROM 127.0.0.1 port 46534
+ROOT LOGIN REFUSED FROM 127.0.0.1 port 46534 [preauth]
+ssh: root@127.0.0.1: Permission denied (publickey).
+Connection closed by authenticating user root 127.0.0.1 port 46534 [preauth]
+root=255
+```
+
+### Вывод
+
+Сначала вошёл под `root` и `ssh-user` по ключу. Затем установил `PermitRootLogin no` и добавил `DenyUsers ssh-user`. Обе повторные попытки закончились отказом с кодом 255. Для тестовой службы ограничил число попыток аутентификации до четырёх. Прямой вход под `root` даёт сразу все административные права и затрудняет определение того, кто выполнил команду. Основная служба на порту 22 сохранила исходные параметры.

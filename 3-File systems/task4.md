@@ -32,326 +32,245 @@
 - вывод процесса восстановления массива после возврата или замены диска;
 - краткое сравнение RAID0 и RAID1 по производительности, ёмкости и отказоустойчивости.
 
+---
 
-# Отчёт по практической работе: RAID-массивы
+## Выполнение работы
 
-> Хостовая операционная система: macOS.
-> Пользователь хостовой системы: moismmax.
-> Практическая часть выполняется в виртуальной машине с Ubuntu Linux (ARM64).
-> Для создания программных RAID-массивов используется утилита mdadm.
+Моисеенко Максим Александрович, группа 241  
+ALT Regular, `student-21`
 
-## 1. Что такое RAID и какие основные уровни RAID существуют?
+Создал два образа по 128 МиБ и подключил их как `/dev/loop0` и `/dev/loop1`. Из этих устройств по очереди собрал RAID0 и RAID1. Оба образа создал в одном каталоге ВМ. Отказ одного участника имитировал через `mdadm`.
 
-**RAID (Redundant Array of Independent Disks)** — технология объединения нескольких физических дисков в один логический массив для повышения производительности, надёжности хранения данных или одновременного достижения обеих целей.
+RAID0 распределяет блоки между дисками. Это позволяет использовать суммарную ёмкость за вычетом служебных данных и может ускорить обмен. При отказе одного участника массив теряется. RAID1 записывает копию на каждый диск, поэтому полезная ёмкость примерно равна одному диску, а при отказе второго данные остаются доступны. Ещё применяют RAID5, RAID6 и RAID10. Btrfs и ZFS умеют хранить данные с избыточностью. Некоторые установщики Linux позволяют настроить программный RAID во время установки.
 
-Основные уровни RAID:
+### Сравнение массивов
 
-- **RAID 0** — чередование данных между дисками (Striping). Повышает скорость чтения и записи, но не обеспечивает отказоустойчивость.
-- **RAID 1** — зеркалирование (Mirroring). Данные одновременно записываются на несколько дисков. При выходе одного диска из строя информация сохраняется на другом.
-- **RAID 5** — распределение данных и контрольной информации между дисками. Выдерживает отказ одного диска.
-- **RAID 6** — аналог RAID 5, но с двойной контрольной информацией. Выдерживает отказ двух дисков.
-- **RAID 10** — комбинация RAID 1 и RAID 0. Обеспечивает высокую производительность и отказоустойчивость.
-
-## 2. Добавление двух дополнительных дисков в виртуальную машину
-
-Для создания RAID-массива необходимо добавить в настройки виртуальной машины два дополнительных виртуальных диска одинакового размера.
-
-Например:
-- Первый диск — 5 ГБ.
-- Второй диск — 5 ГБ.
-
-После добавления дисков запускаем Ubuntu и проверяем их наличие.
-
-**Команда:**
-
-    lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
-
-**Пример ожидаемого результата:**
-
-    NAME   SIZE TYPE FSTYPE MOUNTPOINTS
-    sda     20G disk
-    ├─sda1  19G part ext4   /
-    sdb      5G disk
-    sdc      5G disk
-
-> Имена дополнительных дисков могут отличаться. Далее в работе используются /dev/sdb и /dev/sdc. Перед выполнением команд необходимо проверить реальные имена дисков.
-
-## 3. Создание RAID0-массива
-
-Для управления программными RAID-массивами Linux используется утилита mdadm.
-
-Устанавливаем её:
-
-    sudo apt update
-    sudo apt install mdadm -y
-
-Создаём RAID0 из двух дополнительных дисков:
-
-    sudo mdadm --create /dev/md0 --level=0 --raid-devices=2 /dev/sdb /dev/sdc
-
-Подтверждаем создание массива, если система запросит подтверждение.
-
-Проверяем состояние массива:
-
-    cat /proc/mdstat
-
-Дополнительно получаем подробную информацию:
-
-    sudo mdadm --detail /dev/md0
-
-**Ожидаемый результат:**
-
-- Массив /dev/md0 создан.
-- Уровень RAID — 0.
-- Количество устройств — 2.
-- Состояние массива — active.
-
-## 4. Проверка состояния RAID0
-
-Используем команды:
-
-    cat /proc/mdstat
-    sudo mdadm --detail /dev/md0
-
-В выводе должны присутствовать сведения о RAID0, количестве активных устройств и состоянии массива.
-
-RAID0 распределяет блоки данных между двумя дисками, благодаря чему операции чтения и записи могут выполняться параллельно.
-
-## 5. Создание файловой системы ext4 и монтирование RAID0
-
-Создаём файловую систему ext4 непосредственно на RAID-устройстве:
-
-    sudo mkfs.ext4 /dev/md0
-
-Создаём каталог для монтирования:
-
-    sudo mkdir -p /mnt/raid
-
-Монтируем массив:
-
-    sudo mount /dev/md0 /mnt/raid
-
-Проверяем успешное монтирование:
-
-    df -h /mnt/raid
-
-Также можно проверить:
-
-    lsblk -f
-
-В результате файловая система ext4 должна отображаться на устройстве /dev/md0.
-
-## 6. Запись тестовых файлов на RAID0
-
-Создаём несколько тестовых файлов:
-
-    echo "Тестовый файл RAID0" | sudo tee /mnt/raid/test1.txt
-    echo "Проверка записи данных" | sudo tee /mnt/raid/test2.txt
-
-Проверяем содержимое каталога:
-
-    ls -l /mnt/raid
-
-Проверяем чтение файлов:
-
-    cat /mnt/raid/test1.txt
-    cat /mnt/raid/test2.txt
-
-Проверяем свободное место:
-
-    df -h /mnt/raid
-
-Таким образом, подтверждается возможность записи и чтения данных на RAID0-массиве.
-
-## 7. Удаление RAID0 и создание RAID1
-
-Перед удалением массива необходимо размонтировать файловую систему:
-
-    sudo umount /mnt/raid
-
-Останавливаем RAID0:
-
-    sudo mdadm --stop /dev/md0
-
-Удаляем метаданные RAID с обоих дисков:
-
-    sudo mdadm --zero-superblock /dev/sdb
-    sudo mdadm --zero-superblock /dev/sdc
-
-Создаём новый массив RAID1:
-
-    sudo mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/sdb /dev/sdc
-
-При необходимости подтверждаем создание массива.
-
-Проверяем состояние:
-
-    cat /proc/mdstat
-
-    sudo mdadm --detail /dev/md0
-
-RAID1 создаёт зеркальную копию данных на обоих дисках.
-
-## 8. Создание файловой системы на RAID1 и проверка чтения/записи
-
-Создаём файловую систему ext4:
-
-    sudo mkfs.ext4 /dev/md0
-
-Монтируем массив:
-
-    sudo mount /dev/md0 /mnt/raid
-
-Записываем тестовые данные:
-
-    echo "Проверка RAID1" | sudo tee /mnt/raid/raid1.txt
-    echo "Данные для проверки отказоустойчивости" | sudo tee /mnt/raid/data.txt
-
-Проверяем файлы:
-
-    ls -l /mnt/raid
-
-Читаем содержимое:
-
-    cat /mnt/raid/raid1.txt
-    cat /mnt/raid/data.txt
-
-Проверяем состояние массива:
-
-    sudo mdadm --detail /dev/md0
-
-## 9. Практическая разница между RAID0 и RAID1
-
-**RAID0:**
-- Объединяет диски для увеличения производительности.
-- Объём массива равен сумме объёмов всех дисков.
-- Не обеспечивает сохранность данных при отказе диска.
-- Выход из строя одного диска приводит к потере всего массива.
-
-**RAID1:**
-- Создаёт зеркальные копии информации.
-- Полезный объём двух одинаковых дисков равен объёму одного диска.
-- Обеспечивает отказоустойчивость.
-- При выходе одного диска из строя данные остаются доступными на втором.
-
-| Характеристика | RAID0 | RAID1 |
+| Параметр | RAID0 | RAID1 |
 |---|---|---|
-| Производительность | Высокая | Хорошая |
-| Полезный объём (2 диска) | 100% суммы объёмов | 50% суммы объёмов |
-| Отказоустойчивость | Нет | Да |
-| Минимум дисков | 2 | 2 |
-| Сохранность данных при отказе одного диска | Нет | Да |
+| Размер по mdadm | 252 МиБ | 127 МиБ |
+| Размер ext4 по df | 231 МиБ | 114 МиБ |
+| Производительность | Параллельная работа с блоками может ускорить чтение и запись | Чтение можно распределить между копиями, запись выполняется на оба устройства |
+| Отказ одного устройства | Потеря массива | Чтение доступно |
 
-## 10. Имитация отказа одного диска RAID1
+Скорость массива я не измерял. В таблице приведены общие свойства уровней RAID.
 
-Перед началом проверяем состояние массива:
+### Создание RAID0
 
-    sudo mdadm --detail /dev/md0
+```console
+/usr/sbin/mdadm
+$ mktemp -d /var/tmp/raid21.XXXXXXXX
+$ md=/dev/md/sgu21
+$ mkdir /var/tmp/raid21.9b7ThOJZ/mnt
+$ truncate -s 128M /var/tmp/raid21.9b7ThOJZ/a.img /var/tmp/raid21.9b7ThOJZ/b.img
+$ losetup -f --show /var/tmp/raid21.9b7ThOJZ/a.img
+$ losetup -f --show /var/tmp/raid21.9b7ThOJZ/b.img
+$ lsblk /dev/loop0 /dev/loop1
+NAME  MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+loop0   7:0    0  128M  0 loop 
+loop1   7:1    0  128M  0 loop 
+$ mdadm --create /dev/md/sgu21 --run --metadata=1.2 --level=0 --raid-devices=2 /dev/loop0 /dev/loop1
+mdadm: array /dev/md/sgu21 started.
+$ udevadm settle
+$ mdadm --detail /dev/md/sgu21
+/dev/md/sgu21:
+           Version : 1.2
+     Creation Time : Thu Dec 10 15:25:27 2026
+        Raid Level : raid0
+        Array Size : 258048 (252.00 MiB 264.24 MB)
+      Raid Devices : 2
+     Total Devices : 2
+       Persistence : Superblock is persistent
 
-### 10.1. Пометка диска как неисправного
+       Update Time : Thu Dec 10 15:25:27 2026
+             State : clean 
+    Active Devices : 2
+   Working Devices : 2
+    Failed Devices : 0
+     Spare Devices : 0
 
-Имитируем отказ первого диска:
+            Layout : original
+        Chunk Size : 512K
 
-    sudo mdadm /dev/md0 --fail /dev/sdb
+Consistency Policy : none
 
-### 10.2. Удаление неисправного диска из массива
+              Name : student-21:sgu21  (local to host student-21)
+              UUID : 84bcc1fd:73d5e6b1:19b44ba0:6e35dfe7
+            Events : 0
 
-Выполняем:
+    Number   Major   Minor   RaidDevice State
+       0       7        0        0      active sync   /dev/loop0
+       1       7        1        1      active sync   /dev/loop1
+$ cat /proc/mdstat
+Personalities : [raid0] 
+md127 : active raid0 loop1[1] loop0[0]
+      258048 blocks super 1.2 512k chunks
+      
+unused devices: <none>
+$ mkfs.ext4 -F /dev/md/sgu21
+mke2fs 1.47.1 (20-May-2024)
+Discarding device blocks:      0/258048             done                            
+Creating filesystem with 258048 1k blocks and 64512 inodes
+Filesystem UUID: 9843513b-f213-4da5-bc75-9a2d3e41be5a
+Superblock backups stored on blocks: 
+	8193, 24577, 40961, 57345, 73729, 204801, 221185
 
-    sudo mdadm /dev/md0 --remove /dev/sdb
+Allocating group tables:  0/32     done                            
+Writing inode tables:  0/32     done                            
+Creating journal (4096 blocks): done
+Writing superblocks and filesystem accounting information:  0/32     done
 
-Проверяем состояние:
+$ mount /dev/md/sgu21 /var/tmp/raid21.9b7ThOJZ/mnt
+$ findmnt -M /var/tmp/raid21.9b7ThOJZ/mnt
+TARGET                       SOURCE     FSTYPE OPTIONS
+/var/tmp/raid21.9b7ThOJZ/mnt /dev/md127 ext4   rw,relatime,stripe=1024
+$ df -h /var/tmp/raid21.9b7ThOJZ/mnt
+Файловая система Размер Использовано  Дост Использовано% Cмонтировано в
+/dev/md127         231M          77K  214M            1% /var/tmp/raid21.9b7ThOJZ/mnt
+$ echo RAID0 | tee /var/tmp/raid21.9b7ThOJZ/mnt/one /var/tmp/raid21.9b7ThOJZ/mnt/two
+RAID0
+$ cat /var/tmp/raid21.9b7ThOJZ/mnt/one
+RAID0
+$ sync
+$ umount /var/tmp/raid21.9b7ThOJZ/mnt
+$ mdadm --stop /dev/md/sgu21
+mdadm: stopped /dev/md/sgu21
+$ mdadm --zero-superblock /dev/loop0 /dev/loop1
+$ udevadm settle
+```
 
-    sudo mdadm --detail /dev/md0
+### Создание RAID1
 
-    cat /proc/mdstat
+```console
+$ mdadm --create /dev/md/sgu21 --run --metadata=1.2 --level=1 --raid-devices=2 /dev/loop0 /dev/loop1
+mdadm: array /dev/md/sgu21 started.
+$ udevadm settle
+$ timeout 60 mdadm --wait /dev/md/sgu21
+$ mdadm --detail /dev/md/sgu21
+/dev/md/sgu21:
+           Version : 1.2
+     Creation Time : Thu Dec 10 15:25:29 2026
+        Raid Level : raid1
+        Array Size : 130048 (127.00 MiB 133.17 MB)
+     Used Dev Size : 130048 (127.00 MiB 133.17 MB)
+      Raid Devices : 2
+     Total Devices : 2
+       Persistence : Superblock is persistent
 
-В массиве должен остаться один активный диск, а состояние должно отображаться как degraded.
+       Update Time : Thu Dec 10 15:25:32 2026
+             State : clean 
+    Active Devices : 2
+   Working Devices : 2
+    Failed Devices : 0
+     Spare Devices : 0
 
-### 10.3. Проверка доступности данных после отказа
+Consistency Policy : resync
 
-Проверяем наличие файлов:
+              Name : student-21:sgu21  (local to host student-21)
+              UUID : cba4b356:c887a276:aa3c3a6a:6ab61320
+            Events : 17
 
-    ls -l /mnt/raid
+    Number   Major   Minor   RaidDevice State
+       0       7        0        0      active sync   /dev/loop0
+       1       7        1        1      active sync   /dev/loop1
+$ cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md127 : active raid1 loop1[1] loop0[0]
+      130048 blocks super 1.2 [2/2] [UU]
+      
+unused devices: <none>
+$ mkfs.ext4 -F /dev/md/sgu21
+mke2fs 1.47.1 (20-May-2024)
+Discarding device blocks:      0/130048             done                            
+Creating filesystem with 130048 1k blocks and 32512 inodes
+Filesystem UUID: 10f7b045-4c7b-4214-bca0-f7ffb6f900ba
+Superblock backups stored on blocks: 
+	8193, 24577, 40961, 57345, 73729
 
-Читаем ранее записанные данные:
+Allocating group tables:  0/16     done                            
+Writing inode tables:  0/16     done                            
+Creating journal (4096 blocks): done
+Writing superblocks and filesystem accounting information:  0/16     done
 
-    cat /mnt/raid/raid1.txt
-    cat /mnt/raid/data.txt
+$ mount /dev/md/sgu21 /var/tmp/raid21.9b7ThOJZ/mnt
+$ findmnt -M /var/tmp/raid21.9b7ThOJZ/mnt
+TARGET                       SOURCE     FSTYPE OPTIONS
+/var/tmp/raid21.9b7ThOJZ/mnt /dev/md127 ext4   rw,relatime
+$ df -h /var/tmp/raid21.9b7ThOJZ/mnt
+Файловая система Размер Использовано  Дост Использовано% Cмонтировано в
+/dev/md127         114M          46K  105M            1% /var/tmp/raid21.9b7ThOJZ/mnt
+$ echo RAID1 | tee /var/tmp/raid21.9b7ThOJZ/mnt/one /var/tmp/raid21.9b7ThOJZ/mnt/two
+RAID1
+$ cat /var/tmp/raid21.9b7ThOJZ/mnt/one
+RAID1
+$ sync
+$ mdadm --detail /dev/md/sgu21
+```
 
-Создаём новый файл:
+### Отказ диска и восстановление
 
-    echo "RAID1 продолжает работать после отказа диска" | sudo tee /mnt/raid/after_failure.txt
+```console
+$ mdadm /dev/md/sgu21 --fail /dev/loop1
+$ mdadm /dev/md/sgu21 --remove /dev/loop1
+mdadm: hot removed /dev/loop1 from /dev/md/sgu21
+$ cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md127 : active raid1 loop0[0]
+      130048 blocks super 1.2 [2/1] [U_]
+      
+unused devices: <none>
+$ cat /var/tmp/raid21.9b7ThOJZ/mnt/one
+RAID1
+$ mdadm /dev/md/sgu21 --add /dev/loop1
+mdadm: added /dev/loop1
+$ cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md127 : active raid1 loop1[2] loop0[0]
+      130048 blocks super 1.2 [2/1] [U_]
+      [>....................]  recovery =  0.0% (1/130048) finish=135.4min speed=0K/sec
+      
+unused devices: <none>
+$ timeout 60 mdadm --wait /dev/md/sgu21
+$ mdadm --detail /dev/md/sgu21
+/dev/md/sgu21:
+           Version : 1.2
+     Creation Time : Thu Dec 10 15:25:29 2026
+        Raid Level : raid1
+        Array Size : 130048 (127.00 MiB 133.17 MB)
+     Used Dev Size : 130048 (127.00 MiB 133.17 MB)
+      Raid Devices : 2
+     Total Devices : 2
+       Persistence : Superblock is persistent
 
-Проверяем его содержимое:
+       Update Time : Thu Dec 10 15:25:42 2026
+             State : clean 
+    Active Devices : 2
+   Working Devices : 2
+    Failed Devices : 0
+     Spare Devices : 0
 
-    cat /mnt/raid/after_failure.txt
+Consistency Policy : resync
 
-Таким образом, проверяется сохранение доступа к данным после выхода одного диска из строя.
+              Name : student-21:sgu21  (local to host student-21)
+              UUID : cba4b356:c887a276:aa3c3a6a:6ab61320
+            Events : 41
 
-## 11. Возврат диска в массив и восстановление RAID1
+    Number   Major   Minor   RaidDevice State
+       0       7        0        0      active sync   /dev/loop0
+       2       7        1        1      active sync   /dev/loop1
+$ cat /proc/mdstat
+Personalities : [raid0] [raid1] 
+md127 : active raid1 loop1[2] loop0[0]
+      130048 blocks super 1.2 [2/2] [UU]
+      
+unused devices: <none>
+$ umount /var/tmp/raid21.9b7ThOJZ/mnt
+$ mdadm --detail /dev/md/sgu21
+$ mdadm --stop /dev/md/sgu21
+mdadm: stopped /dev/md/sgu21
+$ losetup -d /dev/loop0 /dev/loop1
+$ rm -f /var/tmp/raid21.9b7ThOJZ/a.img /var/tmp/raid21.9b7ThOJZ/b.img
+```
 
-Возвращаем ранее удалённый диск в массив:
+### Вывод
 
-    sudo mdadm /dev/md0 --add /dev/sdb
-
-Проверяем процесс восстановления:
-
-    cat /proc/mdstat
-
-Получаем подробную информацию:
-
-    sudo mdadm --detail /dev/md0
-
-В процессе восстановления RAID1 происходит синхронизация данных между исправным и возвращённым дисками.
-
-Для наблюдения за процессом можно использовать:
-
-    watch -n 1 cat /proc/mdstat
-
-После завершения синхронизации проверяем состояние:
-
-    sudo mdadm --detail /dev/md0
-
-В результате оба диска должны снова находиться в составе массива и иметь состояние active sync.
-
-Проверяем доступность данных:
-
-    ls -l /mnt/raid
-    cat /mnt/raid/raid1.txt
-    cat /mnt/raid/after_failure.txt
-
-## 12. Файловые системы, способные самостоятельно обеспечивать функции, похожие на RAID
-
-Некоторые файловые системы имеют встроенные механизмы распределения данных, зеркалирования и контроля целостности.
-
-**Btrfs** — поддерживает RAID-профили, включая RAID0, RAID1, RAID10 и другие. Позволяет обнаруживать повреждение данных и выполнять самовосстановление при наличии исправной копии.
-
-**ZFS** — объединяет функции файловой системы и менеджера дисковых пулов. Поддерживает зеркалирование, RAID-Z и контроль целостности данных с помощью контрольных сумм.
-
-**Bcachefs** — современная файловая система Linux, поддерживающая механизмы распределения и репликации данных между устройствами.
-
-Эти решения позволяют реализовать некоторые функции RAID без использования отдельного классического программного RAID-массива mdadm.
-
-## 13. Можно ли создать RAID во время установки Linux?
-
-Да, RAID-массив можно создать непосредственно во время установки Linux.
-
-В зависимости от дистрибутива и установщика можно:
-- Настроить программный RAID.
-- Создать разделы на нескольких физических дисках.
-- Объединить разделы в RAID-массив.
-- Создать файловую систему на полученном устройстве.
-- Установить операционную систему на RAID-массив.
-
-Также RAID можно предварительно создать вручную с помощью mdadm, а затем использовать полученное устройство при установке Linux.
-
-## Вывод
-
-В ходе практической работы были рассмотрены принципы работы RAID-массивов и их основные уровни.
-
-Были изучены способы создания RAID0 и RAID1 с использованием утилиты mdadm, создания файловой системы ext4, монтирования массива и проверки операций чтения и записи.
-
-Также были рассмотрены механизмы имитации отказа диска, сохранения доступности информации и восстановления RAID1 после возвращения неисправного устройства.
-
-В результате работы установлено, что RAID0 позволяет повысить производительность и эффективно использовать ёмкость дисков, но не обеспечивает отказоустойчивость. RAID1 обеспечивает сохранность данных при отказе одного диска за счёт создания зеркальной копии информации.
+После отключения `/dev/loop1` я смог прочитать файл с текстом `RAID1`. После возврата устройства началось восстановление. В конце `/proc/mdstat` показал `[2/2] [UU]`, а `mdadm` — два активных устройства и ни одного неисправного. Затем я размонтировал и остановил массив.
