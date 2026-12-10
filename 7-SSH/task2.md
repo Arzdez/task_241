@@ -17,3 +17,50 @@
 - команда подключения по короткому псевдониму;
 - при использовании jump host — соответствующие блоки `Host` и параметр `ProxyJump`;
 - подтверждение успешного подключения по настроенному псевдониму.
+
+---
+
+## Выполнение работы
+
+Моисеенко Максим Александрович, группа 241  
+ALT Regular, `student-21`
+
+На Mac добавил два блока в `~/.ssh/config`. Параметр `ProxyJump` указывает, через какой SSH-узел подключаться к ВМ. Общие настройки клиента хранятся в `/etc/ssh/ssh_config`.
+
+```console
+~/.ssh/config
+
+Host sgu21jump
+    HostName ternar.io
+    User student21
+    Port 8053
+Host sgu21vm
+    HostName 192.168.6.121
+    User student
+    Port 22
+    ProxyJump sgu21jump
+    IdentityFile ~/.ssh/id_ed25519_sgu21
+    IdentitiesOnly yes
+```
+
+### Проверка параметров и входа
+
+```console
+$ ssh -G sgu21jump
+user student21
+hostname ternar.io
+port 8053
+$ ssh -G sgu21vm
+user student
+hostname 192.168.6.121
+port 22
+proxyjump sgu21jump
+$ ssh sgu21vm
+id; hostname
+uid=1000(student) gid=1001(student) группы=1001(student),4(adm),10(wheel),14(uucp),19(proc),100(users),987(systemd-journal),1000(lxd)
+student-21
+```
+
+### Вывод
+
+По команде `ssh sgu21vm` я подключился к узлу `student-21` под пользователем `student`. Для шлюза используется порт 8053, для самой ВМ — 22.
