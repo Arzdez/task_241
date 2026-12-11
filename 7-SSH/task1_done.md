@@ -41,7 +41,7 @@
   В используемом дистрибутиве ALT Linux основной файл конфигурации SSH-сервера расположен по пути **`/etc/openssh/sshd_config`** (в большинстве других дистрибутивов Linux — `/etc/ssh/sshd_config`).
 * **Команда подключения к предоставленному серверу (пункт 5):**
   Подключение к учебной виртуальной машине через промежуточный шлюз (jump-хост) выполняется командой:
-  `ssh -J student15@ternar.io:8054 student@192.168.6.115`
+  `ssh -J student15@ternar.io:8053 student@192.168.6.115`
 * **Почему постоянный вход под `root` (`PermitRootLogin yes`) нежелателен (пункт 6):**
   Учётная запись `root` существует в каждой системе Linux и обладает неограниченными правами. Если прямой вход под `root` по сети разрешён постоянно, злоумышленники и боты знают точный логин администратора и могут непрерывно подбирать пароль (brute-force), а в случае взлома сразу получают полный контроль над сервером. Кроме того, при работе нескольких администраторов под общим `root` невозможно отследить в журналах, кто именно выполнил действие. Безопасная практика — запрещать прямой вход `root` (`PermitRootLogin no`), входить под обычным пользователем и повышать права через `sudo`.
 * **Что хранится в файле `known_hosts` (пункт 11):**
@@ -57,9 +57,8 @@
 sudo cp /etc/openssh/sshd_config /etc/openssh/sshd_config.bak
 echo "root:RootPass2026!" | sudo chpasswd
 
-# 2. Временно разрешаем вход root (PermitRootLogin yes) и ограничиваем ошибки входа (MaxAuthTries 2)
-sudo sed -i '/^#*PermitRootLogin/d;/^#*MaxAuthTries/d' /etc/openssh/sshd_config
-echo -e "\nPermitRootLogin yes\nMaxAuthTries 2" | sudo tee -a /etc/openssh/sshd_config
+# 2. Временно разрешаем вход root (PermitRootLogin yes) и ограничиваем ошибки входа (MaxAuthTries 2) в начало файла (до блока Match)
+sudo sed -i '1i PermitRootLogin yes\nMaxAuthTries 2' /etc/openssh/sshd_config
 
 # 3. Проверяем конфигурацию на синтаксические ошибки ДО перезапуска (пункт 13) и перезапускаем sshd
 sudo sshd -t && echo "Конфигурация sshd корректна"
@@ -105,8 +104,8 @@ sudo useradd -m -s /bin/bash ssh-user
 echo "ssh-user:UserPass2026!" | sudo chpasswd
 sshpass -p 'UserPass2026!' ssh -o StrictHostKeyChecking=no ssh-user@127.0.0.1 "whoami"
 
-# 2. Ограничиваем пользователю ssh-user вход по SSH с помощью директивы DenyUsers
-echo "DenyUsers ssh-user" | sudo tee -a /etc/openssh/sshd_config
+# 2. Ограничиваем пользователю ssh-user вход по SSH с помощью директивы DenyUsers (в начало файла)
+sudo sed -i '1i DenyUsers ssh-user' /etc/openssh/sshd_config
 sudo sshd -t && sudo systemctl restart sshd
 sudo sshd -T | grep "^denyusers "
 
