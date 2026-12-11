@@ -163,19 +163,19 @@ sudo grep "^FirewallBackend=" /etc/firewalld/firewalld.conf
 
 **Результат:**
 ```text
-[student@student-15 ~]\$ sudo firewall-cmd --zone=public --add-port=8080/tcp
+[student@student-15 ~]$ sudo firewall-cmd --zone=public --add-port=8080/tcp
 success
-[student@student-15 ~]\$ sudo firewall-cmd --zone=public --list-ports
+[student@student-15 ~]$ sudo firewall-cmd --zone=public --list-ports
 8080/tcp
-[student@student-15 ~]\$ sudo firewall-cmd --zone=public --remove-port=8080/tcp
+[student@student-15 ~]$ sudo firewall-cmd --zone=public --remove-port=8080/tcp
 success
-[student@student-15 ~]\$ sudo firewall-cmd --zone=public --list-ports
+[student@student-15 ~]$ sudo firewall-cmd --zone=public --list-ports
 
-[student@student-15 ~]\$ sudo firewall-cmd --zone=public --add-service=ssh --permanent
+[student@student-15 ~]$ sudo firewall-cmd --zone=public --add-service=ssh --permanent
 success
-[student@student-15 ~]\$ sudo firewall-cmd --zone=public --add-service=samba --permanent
+[student@student-15 ~]$ sudo firewall-cmd --zone=public --add-service=samba --permanent
 success
-[student@student-15 ~]\$ sudo firewall-cmd --zone=public --list-all --permanent
+[student@student-15 ~]$ sudo firewall-cmd --zone=public --list-all --permanent
 public (default)
   target: default
   icmp-block-inversion: no
@@ -190,9 +190,9 @@ public (default)
   source-ports:
   icmp-blocks:
   rich rules:
-[student@student-15 ~]\$ sudo firewall-cmd --reload
+[student@student-15 ~]$ sudo firewall-cmd --reload
 success
-[student@student-15 ~]\$ sudo firewall-cmd --zone=public --list-all
+[student@student-15 ~]$ sudo firewall-cmd --zone=public --list-all
 public (default, active)
   target: default
   icmp-block-inversion: no
@@ -207,7 +207,7 @@ public (default, active)
   source-ports:
   icmp-blocks:
   rich rules:
-[student@student-15 ~]\$ sudo grep "^FirewallBackend=" /etc/firewalld/firewalld.conf
+[student@student-15 ~]$ sudo grep "^FirewallBackend=" /etc/firewalld/firewalld.conf
 FirewallBackend=nftables
 ```
 
