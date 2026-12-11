@@ -57,14 +57,14 @@ sudo useradd -M -s /sbin/nologin -G students student1
 sudo useradd -M -s /sbin/nologin outsider
 
 # Добавление пользователей в базу паролей Samba (smbpasswd -a)
-printf "Pass123!\nPass123!\n" | sudo smbpasswd -a -s teacher1
-printf "Pass123!\nPass123!\n" | sudo smbpasswd -a -s student1
-printf "Pass123!\nPass123!\n" | sudo smbpasswd -a -s outsider
+printf 'Pass123!\nPass123!\n' | sudo smbpasswd -a -s teacher1
+printf 'Pass123!\nPass123!\n' | sudo smbpasswd -a -s student1
+printf 'Pass123!\nPass123!\n' | sudo smbpasswd -a -s outsider
 
 # 3. Создание публикуемых каталогов в /srv/samba/ и настройка прав ФС
 sudo mkdir -p /srv/samba/{public_ro,auth_rw,group_share,edu_share}
-echo "Публичный файл только для чтения" | sudo tee /srv/samba/public_ro/readme.txt
-echo "Учебные материалы" | sudo tee /srv/samba/edu_share/lesson.txt
+echo "Public RO" | sudo tee /srv/samba/public_ro/readme.txt
+echo "Lesson" | sudo tee /srv/samba/edu_share/lesson.txt
 
 sudo chmod 755 /srv/samba/public_ro
 sudo chmod 777 /srv/samba/auth_rw
