@@ -1,4 +1,4 @@
-# Рассохацкий Вадим 241 группа
+<img width="1470" height="956" alt="image" src="https://github.com/user-attachments/assets/b22ae303-2ddc-466b-9f71-e6b5d5f05363" /># Рассохацкий Вадим 241 группа
 # Юниты
 
 1) Что такое systemd unit?
@@ -313,7 +313,7 @@ Legend: LOAD   → Reflects whether the unit definition was properly loaded.
 1 loaded units listed.
 ```
 
-Если в списке есть упавший юнит, посмотрите его подробности и причину:
+В списке есть упавший юнит `mdmonitor.service`. Смотрим его подробности и причину сбоя:
 
 ```bash
 systemctl status <имя_юнита> --no-pager
@@ -345,9 +345,9 @@ Hint: Some lines were ellipsized, use -l to show in full.
 failed
 static
 ```
-**Пояснение:** для демонстрации `failed` использован упавший юнит `mdmonitor.service` (монитор MD-массивов). Он завершился с кодом `1` (`status=1/FAILURE`), а причина видна в журнале: `mdadm: No mail address or alert command - not monitoring`, то есть для монитора не настроен адрес почты или команда оповещения. Время сбоя совпадает с работой по RAID. Автозапуск у юнита `static`: в его unit-файле нет секции `[Install]`, поэтому командой `enable` его включить нельзя. Для лабораторной работы сервис не исправлялся.
+**Пояснение:** для демонстрации `failed` использован упавший юнит `mdmonitor.service` (монитор MD-массивов). Он завершился с кодом `1` (`status=1/FAILURE`), а причина видна в журнале: `mdadm: No mail address or alert command - not monitoring`, то есть для монитора не настроен адрес почты или команда оповещения. Автозапуск у юнита `static`: в его unit-файле нет секции `[Install]`, поэтому командой `enable` его включить нельзя. Для лабораторной работы сервис не исправлялся.
 
-**Если упавших юнитов нет**, создайте безопасный временный юнит, который сразу завершается с ошибкой, и покажите его состояние:
+Дополнительно, для наглядности, создан безопасный временный юнит `demo-fail`, который сразу завершается с ошибкой, и показано его состояние:
 
 ```bash
 sudo systemd-run --unit=demo-fail /bin/false
@@ -380,7 +380,7 @@ failed
 Hint: Some lines were ellipsized, use -l to show in full.
 ```
 
-**Пояснение:** впишите, чем завершился юнит и почему (код выхода, например `status=1/FAILURE`, и причина из журнала). Для временного юнита `/bin/false` всегда возвращает код `1`, поэтому служба помечается как `failed`.
+**Пояснение:** юнит `demo-fail.service` завершился с кодом `1` (`status=1/FAILURE`, `Result: exit-code`), потому что команда `/bin/false` всегда возвращает код `1`, и systemd пометил его как `failed`. Юнит временный (`transient`): он создан командой `systemd-run`, лежит в `/run/systemd/transient/` и исчезнет после перезагрузки.
 
 ### Пример `disabled` и `inactive`
 
