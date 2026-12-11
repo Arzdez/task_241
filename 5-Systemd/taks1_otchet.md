@@ -1,4 +1,4 @@
-<img width="1470" height="956" alt="image" src="https://github.com/user-attachments/assets/b22ae303-2ddc-466b-9f71-e6b5d5f05363" /># Рассохацкий Вадим 241 группа
+Рассохацкий Вадим 241 группа
 # Юниты
 
 1) Что такое systemd unit?
