@@ -273,19 +273,6 @@ PORT=$(echo $SSH_CONNECTION | awk '{print $2}'); journalctl -u sshd.service --no
 
 ## 8. Сколько будет 2 − 2
 
-**Команды:**
-
-```bash
-echo $((2 - 2))
-```
-
-**Результат:**
-
-```text
-[student@student-25 ~]$ echo $((2 - 2))
-0
-```
-
 **Ответ:** 0.
 
 ---
