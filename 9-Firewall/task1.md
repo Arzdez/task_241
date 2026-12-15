@@ -1,34 +1,209 @@
-# Открываем iptables
+# открываем iptables и сохраняем правила
 
-1) Установите `iptables`.
-2) Посмотрите текущие правила и политики цепочек.
-3) Перед изменением firewall убедитесь, что у вас есть текущая рабочая SSH-сессия и дополнительный способ доступа к консоли VM.
-4) Настройте правила так, чтобы:
-   - loopback-трафик был разрешён;
-   - уже установленные соединения продолжали работать;
-   - входящий SSH был разрешён;
-   - ICMP echo-request был разрешён;
-   - остальные новые входящие соединения были запрещены.
-5) Проверьте SSH из второй консоли.
-6) Какой транспортный протокол использует SSH — TCP или UDP?
-7) Временно разрешите дополнительный TCP-порт, проверьте правило и затем удалите его.
+[Исходное задание](https://github.com/Arzdez/task_241/blob/9d02aac2e919b0cca29119f5476b075ad5e7b1d4/9-Firewall/task1.md)
 
-# Сохраняем
+## 1. как установить iptables и проверить версию?
 
-8) Сохраняются ли созданные вами правила после перезагрузки автоматически?
-9) Настройте сохранение правил способом, подходящим для вашей системы.
-10) Перезагрузите VM и убедитесь, что нужные правила сохранились.
+Пакеты установлены. Проверил версию `iptables`.
 
-## Критерий приёмки
+```bash
+apt-get install iptables iptables-persistent
+```
 
-В отчёте должны быть:
-- исходный список правил и политик iptables;
-- итоговый список правил;
-- правило для loopback;
-- правило для `ESTABLISHED,RELATED`;
-- правило разрешения SSH;
-- правило разрешения ICMP echo-request;
-- политика или правило, запрещающее остальные новые входящие соединения;
-- пример временного разрешения дополнительного TCP-порта и его последующего удаления;
-- способ сохранения правил;
-- вывод после перезагрузки, подтверждающий сохранение конфигурации.
+```text
+[фрагмент вывода]
+iptables is already the newest version (1.8.11-2).
+iptables-persistent is already the newest version (1.0.23).
+```
+
+```bash
+iptables --version
+```
+
+```text
+iptables v1.8.11 (nf_tables)
+```
+
+## 2. какими были правила и политики до изменения?
+
+`iptables -S` показал правила в синтаксисе команд. Строки с `-P` задают действие по умолчанию для цепочек. Здесь `INPUT` относится к входящим пакетам, `FORWARD` к проходящим через узел, а `OUTPUT` к исходящим.
+
+```bash
+iptables -S
+```
+
+```text
+-P INPUT ACCEPT
+-P FORWARD ACCEPT
+-P OUTPUT ACCEPT
+```
+
+## 3. как проверены рабочий SSH и резервный доступ?
+
+Рабочий SSH-сеанс проверил через `ss`, резервную консоль — по состоянию её службы.
+
+```bash
+ss -tn state established "( sport = :22 )"
+```
+
+```text
+Recv-Q Send-Q Local Address:Port Peer Address:Port 
+0      0          10.0.2.15:22       10.0.2.2:39422
+```
+
+```bash
+systemctl is-active serial-getty@ttyS0.service
+```
+
+```text
+active
+```
+
+## 4. как разрешить нужный трафик и запретить остальной входящий?
+
+Сначала добавил разрешающие правила для loopback, SSH на TCP-порт 22 и входящих ICMP echo-request, используемых `ping`. Модуль `conntrack` сопоставляет пакеты с уже отслеживаемыми соединениями (`ESTABLISHED`) и связанным трафиком (`RELATED`). Политика `INPUT DROP` отбрасывает пакеты, для которых в цепочке не сработало разрешающее правило.
+
+```bash
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A INPUT -p tcp --dport 22 -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type echo-request -j ACCEPT
+iptables -P INPUT DROP
+iptables -S
+```
+
+```text
+-P INPUT DROP
+-P FORWARD ACCEPT
+-P OUTPUT ACCEPT
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT
+-A INPUT -p icmp -m icmp --icmp-type 8 -j ACCEPT
+```
+
+## 5. открывается ли второй SSH-сеанс?
+
+После `DROP` второй SSH-сеанс открылся.
+
+```bash
+ssh -i ssh_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=known_hosts -p 2222 lab@127.0.0.1 'hostname; whoami'
+```
+
+```text
+aos-debian13
+lab
+```
+
+## 6. какой транспорт использует SSH?
+
+TCP.
+
+## 7. как временно открыть дополнительный TCP-порт и удалить правило?
+
+Ключ `-A` добавил правило для TCP-порта 18080 в конец цепочки `INPUT`. Ключ `-C` проверил наличие совпадающего правила, а `-D` удалил его. Повторная проверка вернула ненулевой код.
+
+```bash
+iptables -A INPUT -p tcp --dport 18080 -j ACCEPT
+iptables -C INPUT -p tcp --dport 18080 -j ACCEPT
+```
+
+```bash
+iptables -D INPUT -p tcp --dport 18080 -j ACCEPT
+iptables -C INPUT -p tcp --dport 18080 -j ACCEPT
+```
+
+```text
+iptables: Bad rule (does a matching rule exist in that chain?).
+exit=1
+```
+
+## 8. сохраняются ли правила iptables автоматически?
+
+Правила хранятся в ядре. После перезагрузки их загружает отдельная служба.
+
+## 9. как сохранить и восстановить правила?
+
+`netfilter-persistent save` сохраняет правила. Службу включил для загрузки при старте. `sed -n '1,18p'` вывел первые 18 строк файла.
+
+```bash
+netfilter-persistent save
+```
+
+```text
+run-parts: executing /usr/share/netfilter-persistent/plugins.d/15-ip4tables save
+run-parts: executing /usr/share/netfilter-persistent/plugins.d/25-ip6tables save
+```
+
+```bash
+systemctl enable netfilter-persistent
+```
+
+```text
+Synchronizing state of netfilter-persistent.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable netfilter-persistent
+```
+
+```bash
+sed -n '1,18p' /etc/iptables/rules.v4
+```
+
+```text
+# Generated by iptables-save v1.8.11 (nf_tables) on Sun Dec  6 14:50:19 2026
+*filter
+:INPUT DROP [0:0]
+:FORWARD ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT
+-A INPUT -p icmp -m icmp --icmp-type 8 -j ACCEPT
+COMMIT
+# Completed on Sun Dec  6 14:50:19 2026
+```
+
+## 10. какие проверки подтвердили сохранение после перезагрузки?
+
+После перезагрузки изменился boot ID. Правила и политика `INPUT DROP` сохранились.
+
+```bash
+cat /proc/sys/kernel/random/boot_id
+```
+
+```text
+581fb502-40ca-48a5-89bf-f9d5135341af
+```
+
+```bash
+sudo systemctl reboot
+```
+
+```bash
+cat /proc/sys/kernel/random/boot_id
+```
+
+```text
+c360c923-f940-4656-a776-8b61b6061b2d
+```
+
+```bash
+systemctl is-active netfilter-persistent
+```
+
+```text
+active
+```
+
+```bash
+iptables -S
+```
+
+```text
+-P INPUT DROP
+-P FORWARD ACCEPT
+-P OUTPUT ACCEPT
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT
+-A INPUT -p icmp -m icmp --icmp-type 8 -j ACCEPT
+```
