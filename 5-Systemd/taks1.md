@@ -8,7 +8,7 @@ Unit — объект systemd. Например, служба, сокет, та�
 
 ## 2. что показывает статус службы?
 
-В статусе видны путь к unit, состояния, PID и последние строки журнала.
+`Loaded` показывает, откуда systemd загрузил описание службы и включён ли автозапуск. `Active` показывает текущее состояние, а `Main PID` — идентификатор главного процесса. Ключ `-n 2` ограничил фрагмент журнала двумя строками.
 
 ```bash
 systemctl status smbd.service --no-pager -n 2
@@ -67,7 +67,7 @@ active
 
 ## 5. как убрать службу из автозагрузки?
 
-`disable` убрал службу из автозагрузки.
+`disable` удалил ссылку из `multi-user.target.wants`, через которую служба включалась при загрузке. Состояние автозапуска проверил через `is-enabled`. Текущим процессом управляют команды `start` и `stop`.
 
 ```bash
 systemctl disable smbd.service
@@ -122,7 +122,7 @@ enabled
 
 ## 9. какой unit запускает существующий таймер?
 
-Таймер `apt-daily.timer` запускает `apt-daily.service`.
+Таймер `apt-daily.timer` запускает `apt-daily.service`, как видно в свойстве `Triggers`. Свойство `TimersCalendar` содержит календарное расписание и время следующего срабатывания.
 
 ```bash
 systemctl show apt-daily.timer -p Triggers -p TimersCalendar
